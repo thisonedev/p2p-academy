@@ -25,3 +25,8 @@ allow:
     approved-by: "@thisonedev"
     pr: "https://github.com/thisonedev/p2p-academy/pull/55"
     expires: "2027-10-09"
+  - package: "actions/setup-python"
+    reason: "Dependency review reports no license for this GitHub Action, so it reads as unknown. The LICENSE file in its repository is MIT, on the allow list."
+    approved-by: "@thisonedev"
+    pr: "https://github.com/thisonedev/p2p-academy/pull/93"
+    expires: "2027-12-07"
