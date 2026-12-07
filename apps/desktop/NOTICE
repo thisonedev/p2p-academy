@@ -175,7 +175,7 @@ cookie-signature@1.2.2  MIT
 cookie@0.7.2  MIT
 corestore@7.11.1  MIT
 cors@2.8.6  MIT
-cross-spawn@7.0.6  MIT
+cross-spawn@7.1.2  MIT
 debounceify@1.1.0  MIT
 debug@4.4.3  MIT
 depd@2.0.0  MIT
