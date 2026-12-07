@@ -572,7 +572,7 @@ test('exec-host - RUN_FINAL_IDLE_MS is large enough not to trip a quiet compute 
 // Pins the backoff: attempted while it might still work, dropped once it can't.
 test('exec-host - a review that keeps failing is switched off for later runs', async (t) => {
   let calls = 0;
-  const { host } = fakeHost({
+  const { host, replies } = fakeHost({
     runSecurityScan: async () => {
       calls += 1;
       throw new Error('no model loaded');
@@ -580,16 +580,18 @@ test('exec-host - a review that keeps failing is switched off for later runs', a
   });
   t.teardown(() => host.stopAll());
 
-  // The pipeline awaits several times before reaching the review, and the
-  // slot only frees once the cancel has been through it.
-  const drain = async () => {
-    for (let i = 0; i < 12; i++) await settle();
+  const count = (...kinds) => replies.filter((r) => kinds.includes(r.kind)).length;
+  // Waits on replies, not a tick count: a child process starts and exits on the OS's schedule.
+  const until = async (done) => {
+    while (!done()) await new Promise((resolve) => setTimeout(resolve, 10));
   };
   const run = async () => {
+    const started = count('started', 'exit', 'error');
+    const ended = count('exit', 'error');
     host.handleRequest(PEER, { kind: 'request', code: 'console.log(1)', mode: 'inline' });
-    await drain();
+    await until(() => count('started', 'exit', 'error') > started);
     host.cancel(PEER);
-    await drain();
+    await until(() => count('exit', 'error') > ended);
   };
 
   await run();
