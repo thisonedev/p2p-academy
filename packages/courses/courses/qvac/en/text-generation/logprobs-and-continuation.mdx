@@ -1,0 +1,93 @@
+---
+title: "Score next-token choices with log-probabilities"
+sourceExample: "packages/sdk/examples/llamacpp-completion.ts"
+platforms: ['node']
+tests:
+  - id: continues
+    description: "Sets continueFinalMessage: true"
+    pattern: "continueFinalMessage\\s*:\\s*true"
+  - id: top-logprobs
+    description: "Asks for topLogprobs"
+    pattern: "topLogprobs\\s*:\\s*\\d+"
+  - id: reads
+    description: "Reads logprobs from contentDelta events"
+    pattern: "event\\.logprobs"
+hints:
+  - "End `history` with an assistant message that stops mid-sentence."
+  - "Set `continueFinalMessage: true` and `topLogprobs: 3` in `generationParams`."
+  - "Iterate `run.events` and read `event.logprobs` on `contentDelta` events."
+expectedOutput:
+  - "▸ \" Paris\""
+questions:
+  - id: continue
+    text: "What does `continueFinalMessage` change?"
+    answers:
+      - text: "The model repeats that message first."
+        correct: false
+        feedback: "Check what the output holds."
+      - text: "Generation picks up right after the last assistant message."
+        correct: true
+      - text: "The user message is ignored."
+        correct: false
+        feedback: "Re-read what gets extended."
+  - id: exp
+    text: "Why apply `Math.exp()`?"
+    answers:
+      - text: "The scores are token ids."
+        correct: false
+        feedback: "Think about the name of the setting."
+      - text: "The scores are natural logarithms of probabilities."
+        correct: true
+      - text: "It sorts the candidates."
+        correct: false
+        feedback: "Look at what the number means."
+  - id: limit
+    text: "What can a high probability tell you?"
+    answers:
+      - text: "That the model favored the token."
+        correct: true
+      - text: "That the answer is correct."
+        correct: false
+        feedback: "Re-read the last paragraph."
+      - text: "That temperature was high."
+        correct: false
+        feedback: "Consider when the scores are computed."
+---
+
+In this lesson, we're going to look at the tokens a model could have picked for one position, and how likely each one was. That helps a router that sorts requests by topic, which needs to know how close the other options were.
+
+Our request uses two `generationParams` settings.
+
+- `continueFinalMessage` - makes the model extend the last assistant message instead of opening a new reply
+- `topLogprobs` - attaches the likeliest candidates to the output
+
+To try both, we end the history halfway through a sentence. That leaves the model to supply the next token, and we ask for its top three choices:
+
+```ts
+const run = completion({
+  modelId,
+  history: [
+    { role: "user", content: "What is the capital of France?" },
+    { role: "assistant", content: "The capital of France is" },
+  ],
+  stream: true,
+  generationParams: { continueFinalMessage: true, topLogprobs: 3, predict: 1, temperature: 0 },
+});
+```
+
+You read those candidates from `contentDelta` events. Each one has a natural logarithm as its score. `Math.exp()` turns that back into a probability:
+
+```ts
+for await (const event of run.events) {
+  if (event.type !== "contentDelta" || !event.logprobs) continue;
+  for (const token of event.logprobs) {
+    for (const choice of token.topLogprobs) {
+      console.log(`▸ ${JSON.stringify(choice.text)} ${Math.exp(choice.logprob).toFixed(3)}`);
+    }
+  }
+}
+```
+
+The scores come from the raw output of the model, before temperature or grammar apply. A high one means the token was likely, which isn't the same as the answer being true.
+
+> Note: `continueFinalMessage` can't be combined with `kvCache` or a JSON `responseFormat`.

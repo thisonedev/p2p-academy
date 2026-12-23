@@ -1,0 +1,75 @@
+---
+title: "Speak text with a preset Qwen3-TTS voice"
+sourceExample: "packages/sdk/examples/tts/qwen3-tts.ts"
+platforms: ['node']
+requirementsKind: ['heavy-run']
+requirements:
+  - label: "Model files"
+    value: "4.2 GB"
+tests:
+  - id: engine
+    description: "Sets ttsEngine: 'qwen3-tts'"
+    pattern: "ttsEngine\\s*:\\s*['\\\"]qwen3-tts['\\\"]"
+  - id: codec
+    description: "Sets qwen3TtsCodecModelSrc"
+    pattern: "qwen3TtsCodecModelSrc"
+  - id: stream
+    description: "Reads bufferStream"
+    pattern: "bufferStream"
+hints:
+  - "Set `qwen3TtsCodecModelSrc` to the projector."
+  - "Iterate `result.bufferStream` to gather the samples."
+expectedOutput:
+  - "▸ Samples:"
+questions:
+  - id: reference
+    text: "Why does this script need no recording?"
+    answers:
+      - text: "The speakers are stored in the projector."
+        correct: true
+      - text: "The talker records one on first run."
+        correct: false
+        feedback: "Re-read what each file holds."
+      - text: "Qwen3-TTS has a single fixed voice."
+        correct: false
+        feedback: "Think about the `voice` setting."
+  - id: clone
+    text: "What would you load to clone your own voice?"
+    answers:
+      - text: "The same CustomVoice pair."
+        correct: false
+        feedback: "Check the last paragraph."
+      - text: "Only the projector."
+        correct: false
+        feedback: "Consider how many files a checkpoint has."
+      - text: "A Base checkpoint."
+        correct: true
+---
+
+Qwen3-TTS turns text into speech with voices that are built into the checkpoint, which makes it useful when you have no reference recording. We'll use its 1.7B CustomVoice build, which produces mono audio at 24 kHz.
+
+The checkpoint is a pair of files: the talker, and a projector with a list of preset speakers. With no `voice` setting, you hear the first one:
+
+```ts
+const modelId = await loadModel({
+  modelSrc: TTS_QWEN3_TTS_12HZ_1_7B_CUSTOMVOICE_TALKER_BF16,
+  modelType: "tts",
+  modelConfig: {
+    ttsEngine: "qwen3-tts",
+    qwen3TtsCodecModelSrc: TTS_QWEN3_TTS_12HZ_1_7B_CUSTOMVOICE_MMPROJ_BF16,
+    language: "english",
+    seed: 1234,
+  },
+});
+```
+
+Synthesis goes through `textToSpeech()`. We gather the samples from `bufferStream`:
+
+```ts
+const result = textToSpeech({ modelId, text: "The train leaves in ten minutes.", stream: true });
+const samples: number[] = [];
+for await (const sample of result.bufferStream) samples.push(sample);
+console.log(`▸ Samples: ${samples.length} at ${await result.sampleRate} Hz`);
+```
+
+Those files take about 4.2 GB, so choose them only if a preset voice is enough for you. To clone your own, load a Base checkpoint and point `referenceAudioSrc` at a recording.

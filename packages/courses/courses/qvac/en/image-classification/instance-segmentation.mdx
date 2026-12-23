@@ -1,0 +1,62 @@
+---
+title: "Outline each object in a photo with instance segmentation"
+sourceExample: "packages/sdk/examples/image/instance-segmentation.ts"
+platforms: ['node']
+tests:
+  - id: segment
+    description: "Calls segmentImage()"
+    pattern: "segmentImage"
+  - id: threshold
+    description: "Sets scoreThreshold"
+    pattern: "scoreThreshold"
+hints:
+  - "Load `RTMDET_INS_M_COCO_F16`."
+  - "`segmentImage()` takes the `modelId`, the `image` bytes and a `scoreThreshold`."
+expectedOutput:
+  - "▸ Size: 512x512"
+  - "▸ class 15"
+questions:
+  - id: extra
+    text: "What do you get beyond a class label?"
+    answers:
+      - text: "A written caption."
+        correct: false
+        feedback: "Re-read the opening paragraph."
+      - text: "A depth value."
+        correct: false
+        feedback: "Check the fields in the loop."
+      - text: "A box and a pixel mask per object."
+        correct: true
+  - id: coords
+    text: "Which coordinates do the boxes use?"
+    answers:
+      - text: "Those of your original image."
+        correct: true
+      - text: "Those of a resized copy."
+        correct: false
+        feedback: "Check the paragraph after the block."
+      - text: "Fractions between 0 and 1."
+        correct: false
+        feedback: "Think about what lets you draw over the photo."
+---
+
+Instance segmentation finds the separate objects in a photo and marks the pixels of every one, which makes it useful for cutting an object out or highlighting it. We'll use RTMDet, a model that does this for the COCO classes.
+
+The SDK runs it through a function called `segmentImage()`, which takes the raw image file. We drop weak detections with `scoreThreshold` (0.05 by default) and keep at most ten:
+
+```ts
+const { width, height, instances } = await segmentImage({
+  modelId,
+  image: fs.readFileSync("./examples/qvac/multimodal/input/cat.png"),
+  scoreThreshold: 0.5,
+  maxInstances: 10,
+});
+console.log(`▸ Size: ${width}x${height}`);
+for (const { classId, score, mask } of instances) {
+  console.log(`▸ class ${classId} score ${score.toFixed(2)} mask ${mask.byteLength} bytes`);
+}
+```
+
+Boxes and masks use the coordinates of your original image, so you can draw them straight over it. A mask is packed pixel data, so your code has to unpack it first.
+
+> Note: a model takes one segmentation at a time and queues eight more. The model rejects any request past that.

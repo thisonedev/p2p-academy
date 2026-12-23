@@ -228,6 +228,12 @@ export const CURRICULUM: CurriculumChapter[] = [
         slug: 'calc-tokens',
         href: lessonHref('text-generation', 'calc-tokens'),
       },
+      {
+        num: '17',
+        title: 'Score next-token choices with log-probabilities',
+        slug: 'logprobs-and-continuation',
+        href: lessonHref('text-generation', 'logprobs-and-continuation'),
+      },
     ],
   },
   {
@@ -735,6 +741,12 @@ export const CURRICULUM: CurriculumChapter[] = [
         slug: 'moss-sound-effect-controls',
         href: lessonHref('text-to-speech', 'moss-sound-effect-controls'),
       },
+      {
+        num: '16',
+        title: 'Speak text with a preset Qwen3-TTS voice',
+        slug: 'qwen3-tts',
+        href: lessonHref('text-to-speech', 'qwen3-tts'),
+      },
     ],
   },
   {
@@ -814,6 +826,12 @@ export const CURRICULUM: CurriculumChapter[] = [
         title: 'Match two photos of a place with MegaLoc',
         slug: 'megaloc',
         href: lessonHref('image-classification', 'megaloc'),
+      },
+      {
+        num: '03',
+        title: 'Outline each object in a photo with instance segmentation',
+        slug: 'instance-segmentation',
+        href: lessonHref('image-classification', 'instance-segmentation'),
       },
     ],
   },
