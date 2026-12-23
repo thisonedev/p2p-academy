@@ -76,6 +76,6 @@ results.forEach((result, index) => {
 });
 ```
 
-This namespace uses the `cosine` metric, which means a higher score is a closer match. A result also includes `documentId`, which you can use to find the original record.
+This namespace uses the `cosine` metric, so a higher score is a closer match. A result also includes `documentId`, which you can use to find the original record.
 
 > Note: `search()` can return an unrelated text just to reach `k` results. To drop weak matches, pass `minScore`.

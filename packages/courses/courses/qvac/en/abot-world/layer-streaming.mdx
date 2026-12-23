@@ -64,7 +64,7 @@ questions:
         feedback: "Re-read what the Note says `loadModel` does with a flat key."
 ---
 
-The walk from the previous lesson holds its weights in video memory (VRAM), which is the default. At 832x480, that takes at least 20 GB, which in practice means a 24 GB card.
+By default, the walk from the previous lesson holds its weights in video memory (VRAM). At 832x480, that takes at least 20 GB, so in practice you need a 24 GB card.
 
 The main model is `ABOT_WORLD_0_5B_Q8_0`, the one passed as `modelSrc`. It generates the walk, while the other three files encode the prompt and convert frames.
 

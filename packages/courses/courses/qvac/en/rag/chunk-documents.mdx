@@ -56,7 +56,9 @@ questions:
 
 So far, our documents have been short, and one vector was enough to describe any of them. A long article covers several subjects, which a single embedding would mix together. A search that finds it also returns the whole text, even when you only need one paragraph.
 
-To get that paragraph alone, you split the article into passages and embed them separately, which is called chunking. `@qvac/rag` does that during `ingest()`, and the `chunking` option of `createRag()` controls how. Inside that option, `chunkSize` is the length to aim for, while `chunkOverlap` is the text a passage repeats from the one before it. Both count tokens. The default size is 256 tokens, big enough to keep our paragraphs whole, which is why we set much smaller limits:
+To get that paragraph alone, you split the article into passages and embed them separately. This is called chunking. `@qvac/rag` does that during `ingest()`, and the `chunking` option of `createRag()` controls how.
+
+Inside that option, `chunkSize` is the length to aim for, while `chunkOverlap` is the text a passage repeats from the one before it. Both count tokens. The default size is 256 tokens, big enough to keep our paragraphs whole, which is why we set much smaller limits:
 
 ```ts
 const rag = createRag({
