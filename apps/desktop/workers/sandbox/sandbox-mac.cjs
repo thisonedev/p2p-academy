@@ -293,6 +293,12 @@ function allowRules(cap, { warnings = [], command = process.execPath, runtime = 
   for (const p of platformFilter(cap.fs?.readOnly ?? [], 'darwin')) {
     rules.push(`(deny file-write* file-write-create (subpath ${sbString(realpathSafe(p))}))`);
   }
+  // Linux binds a writeOverride directory writable. Here only npx's lock folder
+  // inside it opens up, which is all npx writes to run a cached package.
+  for (const { dest } of cap.fs?.writeOverride ?? []) {
+    const lock = path.join(realpathSafe(dest), 'concurrency.lock');
+    rules.push(`(allow file-write* file-write-create (require-all (literal ${sbString(lock)}) (vnode-type DIRECTORY)))`);
+  }
   // Writes may create files, never links, so a write always lands at the
   // named path rather than wherever a planted symlink points.
   rules.push('(deny file-write-create (vnode-type SYMLINK))');

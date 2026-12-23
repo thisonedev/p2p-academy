@@ -104,6 +104,21 @@ test('capabilities - a frozen path is denied for creation too', { skip: process.
   t.ok(profile.includes('(deny file-write-create (vnode-type SYMLINK))'), 'and no links anywhere');
 });
 
+// npx takes a lock beside each cached package before it runs it, inside a tree the run cannot write.
+test('capabilities - a frozen npx cache still lets npx take its lock, and nothing else', { skip: process.platform !== 'darwin' }, (t) => {
+  const hashDir = '/private/tmp/frozen/abc';
+  const rules = macAllowRules(
+    expandDeep({ ...CAPABILITIES.qvac, fs: { ...CAPABILITIES.qvac.fs, readOnly: ['/private/tmp/frozen'], writeOverride: [{ src: hashDir, dest: hashDir }] } },
+      defaultTemplateVars()),
+    { warnings: [] },
+  );
+
+  const allow = `(allow file-write* file-write-create (require-all (literal "${hashDir}/concurrency.lock") (vnode-type DIRECTORY)))`;
+  t.ok(rules.indexOf(allow) > rules.indexOf('(deny file-write* file-write-create (subpath "/private/tmp/frozen"))'), 'the lock folder is allowed after the freeze');
+  t.ok(rules.indexOf('(deny file-write-create (vnode-type SYMLINK))') > rules.indexOf(allow), 'the link deny still wins');
+  t.absent(rules.some((r) => r.startsWith('(allow') && r.includes(`(subpath "${hashDir}`)), 'the package itself stays read-only');
+});
+
 // The kernel matches canonical paths. A freeze on a directory the run has not
 // created yet still has to name /private/tmp, or the rule binds to nothing the
 // moment the run creates it.
