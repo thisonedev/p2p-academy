@@ -107,12 +107,18 @@ export const CURRICULUM: CurriculumChapter[] = [
       },
       {
         num: '09',
+        title: 'Check runtime and model readiness with getReadiness',
+        slug: 'runtime-readiness',
+        href: lessonHref('getting-started', 'runtime-readiness'),
+      },
+      {
+        num: '10',
         title: 'Stop a slow completion with a request deadline',
         slug: 'request-deadlines',
         href: lessonHref('getting-started', 'request-deadlines'),
       },
       {
-        num: '10',
+        num: '11',
         title: 'Limit what a caller can do with session grants',
         slug: 'sessions-and-grants',
         href: lessonHref('getting-started', 'sessions-and-grants'),

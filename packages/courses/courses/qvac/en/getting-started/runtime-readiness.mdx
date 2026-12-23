@@ -1,0 +1,56 @@
+---
+title: "Check runtime and model readiness with getReadiness"
+sourceExample: "packages/sdk/examples/runtime-readiness.ts"
+platforms: ['node']
+tests:
+  - id: reads
+    description: "Calls getReadiness()"
+    pattern: "getReadiness\\s*\\("
+  - id: cap
+    description: "Looks up the completion capability"
+    pattern: "['\\\"]completion['\\\"]"
+hints:
+  - "`getReadiness()` resolves with `runtime`, `capabilities` and `models`."
+  - "Find the entry whose `id` is `completion` in `capabilities`."
+expectedOutput:
+  - "▸ Runtime: active"
+  - "▸ Completion: ready"
+  - "▸ Models: ready"
+questions:
+  - id: parts
+    text: "When does a capability have a `reason`?"
+    answers:
+      - text: "While its model is still loading."
+        correct: false
+        feedback: "Re-read the sentence before the block."
+      - text: "On every `getReadiness()` call."
+        correct: false
+        feedback: "Think about what there would be to explain."
+      - text: "After its model failed to load or was lost."
+        correct: true
+  - id: watch
+    text: "How do you follow changes over time?"
+    answers:
+      - text: "By reloading the model."
+        correct: false
+        feedback: "Check the last paragraph."
+      - text: "With `watchReadiness()`."
+        correct: true
+      - text: "The first result updates itself."
+        correct: false
+        feedback: "Think about what a snapshot is."
+---
+
+In this lesson, we're going to check whether the runtime can answer before anyone types into a chat box. The SDK does this with a function called `getReadiness()`. It reports the state of the runtime, its capabilities and models.
+
+Once a small LLM is ready, we pick out the completion capability and log the three states. After a failed load or a lost model, a capability also has a `reason`:
+
+```ts
+const { runtime, capabilities, models } = await getReadiness();
+const completion = capabilities.find((c) => c.id === "completion");
+console.log(`▸ Runtime: ${runtime.state}`);
+console.log(`▸ Completion: ${completion?.state} ${completion?.reason ?? ""}`);
+console.log(`▸ Models: ${models.map((m) => m.state).join(", ")}`);
+```
+
+The result is a snapshot, which can be out of date a moment later. To follow changes while the app runs, iterate over a second function, `watchReadiness()`, instead of polling.
