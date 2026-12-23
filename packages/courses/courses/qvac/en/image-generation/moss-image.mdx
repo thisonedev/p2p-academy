@@ -1,0 +1,84 @@
+---
+title: "Lay out a poster from JSON with MOSS-Image"
+sourceExample: "packages/sdk/examples/diffusion-moss-image.ts"
+platforms: ['node']
+requirementsKind: ['heavy-run', 'large-download']
+requirements:
+  - label: "Free disk space"
+    value: "17 GB"
+tests:
+  - id: tokenizer
+    description: "Sets tokenizerSrc"
+    pattern: "tokenizerSrc"
+  - id: layout
+    description: "Sends the layout as JSON"
+    pattern: "JSON\\.stringify\\(\\s*layout"
+hints:
+  - "MOSS-Image loads with `llmModelSrc`, `vaeModelSrc` and `tokenizerSrc`."
+  - "Pass `JSON.stringify(layout)` as the `prompt`."
+expectedOutput:
+  - "▸ step"
+  - "▸ Saved"
+questions:
+  - id: origin
+    text: "Where is the point (0, 0) on the canvas?"
+    answers:
+      - text: "At the top left corner."
+        correct: false
+        feedback: "Re-read the sentence about the boxes."
+      - text: "At the centre."
+        correct: true
+      - text: "At the bottom left corner."
+        correct: false
+        feedback: "Think about the range of each axis."
+  - id: prompt
+    text: "How does the layout reach the model?"
+    answers:
+      - text: "As a JSON string in `prompt`."
+        correct: true
+      - text: "As a `layout` load setting."
+        correct: false
+        feedback: "Look at the second block."
+      - text: "As an image with drawn boxes."
+        correct: false
+        feedback: "Check what gets stringified."
+---
+
+A one-line prompt can't say exactly where a poster's title and artwork belong. A model called MOSS-Image reads such a layout as JSON, with a box and a description for every element.
+
+The model needs three companion files: an encoder, a VAE and a tokenizer. We set them up next to the diffusion weights:
+
+```ts
+const modelId = await loadModel({
+  modelSrc: MOSS_IMAGE_SFT_5B_BF16,
+  modelType: "sdcpp-generation",
+  modelConfig: {
+    llmModelSrc: QWEN3_5_9B_MULTIMODAL_Q4_K_M,
+    vaeModelSrc: MOSS_IMAGE_VAE,
+    tokenizerSrc: MOSS_IMAGE_SFT_TOKENIZER,
+    flashAttention: true,
+  },
+});
+```
+
+Our starting file holds a `layout` with a title and a mountain. Its boxes are `[y_min, x_min, y_max, x_max]`, measured in pixels from the centre of the canvas. That object, turned into a string, is the whole prompt:
+
+```ts
+const { progressStream, outputs } = diffusion({
+  modelId,
+  prompt: JSON.stringify(layout),
+  width: 768,
+  height: 768,
+  steps: 20,
+  cfgScale: 3,
+  samplingMethod: "euler",
+  scheduler: "discrete",
+  seed: 42,
+});
+for await (const { step, totalSteps } of progressStream) console.log(`▸ step ${step}/${totalSteps}`);
+const [poster] = await outputs;
+fs.writeFileSync("output/image-generation/poster.png", poster!);
+console.log("▸ Saved poster.png");
+```
+
+Keep the boxes consistent with `width` and `height`: a 768 pixel canvas spans -384 to 384 on both axes. The downloads add up to about 16 GB, so check your free disk space first.
