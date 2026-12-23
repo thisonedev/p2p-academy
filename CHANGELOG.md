@@ -3,6 +3,126 @@
 Each release has a section here, drafted by `pnpm release` and edited in its release PR.
 Versions before 0.2.20 were not tracked in this file; see the git history.
 
+## [0.7.0] - 2026-12-23
+
+Lessons target `@qvac/sdk` 0.28.0. Seventeen new lessons, and RAG moves to `@qvac/rag` ([#98](https://github.com/thisonedev/p2p-academy/pull/98)).
+
+Update with `p2p-academy update`.
+
+### Breaking changes
+
+- A device on 0.6.1 or older cannot exchange paired runs with a device on 0.7.0. Update both devices.
+- The "Reindex a RAG workspace after many writes" lesson is removed.
+- Settings > Models no longer has the RAG search index choice between TurboVec and HyperDB.
+
+### New lessons
+
+- Check runtime and model readiness with getReadiness
+- Stop a slow completion with a request deadline
+- Limit what a caller can do with session grants
+- Edit a cached message using KV cache checkpoints
+- Speed up a completion with speculative decoding
+- Count prompt tokens before running a completion
+- Score next-token choices with log-probabilities
+- Compare text with images and audio using EmbeddingGemma 2
+- Restrict a vector search to chosen ids
+- Estimate upscaler memory for different tile sizes
+- Lay out a poster from JSON with MOSS-Image
+- Generate a video with sound using LTX
+- Animate a still image with sound using LTX
+- Transcribe European speech with TranscribePsy
+- Speak text with a preset Qwen3-TTS voice
+- Match two photos of a place with MegaLoc
+- Outline each object in a photo with instance segmentation
+
+### Updated lessons
+
+- Read the stop reason from a completion
+- Check whether a model fits before downloading it
+- Read the SDK's own memory fit check from the log stream
+- Capture thinking content from a completion
+- Use tool calls from a completion
+- Plug MCP into a completion
+- Generate structured JSON output
+- Cache conversation state across turns
+- Call tools with automatic dialect detection
+- Defer tool definitions until the model searches for them
+- Run several prompts in one batch on a single model
+- Share one model's decode loop across several completions
+- Split a completion model across two GPUs
+- Ingest documents into a namespace
+- Search a namespace
+- Chunk documents for RAG
+- List and delete namespaces
+- Save pre-computed embeddings
+- Delete documents from a namespace
+- Delete a namespace and its data
+- Search your own documents with a TurboVec vector index
+- Run a fine-tune
+- Pause, resume, and cancel a fine-tune
+- Load a multimodal model and projection
+- Send a single image to a completion
+- Compare multiple images in a completion
+- Generate image with img2img
+- Generate image with FLUX.2-klein split layout
+- Generate image with Stable Diffusion
+- Upscale a generated image in one step
+- Build a video from text
+- Build a video from a still image
+- Stream transcription from microphone
+- Stream transcripts with VAD and end-of-turn events
+- Stream a WAV file through Whisper's duplex session
+- Transcribe a file with Parakeet Unified and its Core ML encoder
+- Transcribe audio with speaker labels using MOSS
+- Check MOSS transcription memory before downloading the model
+- Diarize up to eight speakers with Nemotron 3
+- Speak a streaming LLM answer with textToSpeechStream
+- Stream speech from MOSS while it generates
+- Answer a typed question in text with MOSS-Speech
+- Generate a sound effect with MOSS-SoundEffect
+- Keep unwanted sounds out of a MOSS-SoundEffect clip
+- Translate text between languages
+- Translate a batch of texts in one call
+- Build a real-time voice assistant loop
+- Stop the voice assistant from hearing itself
+- Classify an image
+- Batch decode a neural signal file
+- Stream-transcribe a sliding window over a neural signal
+- Run a SmolVLA action inference
+- Run a pi05 action inference
+- Run a GR00T action inference across embodiments
+- Split a model across two RPC servers
+- Generate music from a caption
+- Generate a cover from an existing track
+- Edit an existing track with Flow-Edit and Repaint
+- Describe an existing track with a caption and metadata
+- Fit a world walk into less VRAM with layer streaming
+- Answer typed questions about a support ticket with Laya
+
+### App
+
+- The app runs on `@qvac/sdk` 0.28.0, and its memory fit checks use the new `assessModelFit` results.
+- The playground's Search documents node compares the chunks in memory and no longer creates a RAG workspace.
+- The app downloads the image classifier from the model registry as `MOBILENETV3_3CLASS_V3_FP16`.
+
+### Fixes
+
+- Traced SDK calls keep `stats` and `requestId`, so lessons print real numbers.
+- Stop in the microphone transcription lesson no longer ends with an error.
+- An MCP lesson no longer times out on a paired Mac. The sandbox now lets `npx` create its lock folder.
+
+### Models
+
+- Added: `EMBEDDINGGEMMA_2_Q8_0`, `GEMMA_3_12B_Q4_K_XL`, `LTX_2_3_22B_DISTILLED_EMBEDDINGS_CONNECTORS`, `LTX_2_3_22B_Q2_K`, `LTX_2_3_AUDIO_VAE`, `LTX_2_3_VIDEO_VAE`, `MEGALOC_F16`, `MMPROJ_EMBEDDINGGEMMA_2_Q8_0`, `MOBILENETV3_3CLASS_V3_FP16`, `MOSS_IMAGE_SFT_5B_BF16`, `MOSS_IMAGE_SFT_TOKENIZER`, `MOSS_IMAGE_VAE`, `PARAKEET_TRANSCRIBEPSY_250M_Q8_0`, `QWEN3_5_0_8B_MTP_Q4_K_M`, `QWEN3_5_0_8B_MULTIMODAL_Q8_0`, `QWEN3_5_9B_MULTIMODAL_Q4_K_M`, `REALESRGAN_X4PLUS_ANIME_6B`, `RTMDET_INS_M_COCO_F16`, `TTS_QWEN3_TTS_12HZ_1_7B_CUSTOMVOICE_MMPROJ_BF16`, `TTS_QWEN3_TTS_12HZ_1_7B_CUSTOMVOICE_TALKER_BF16`.
+
+### Tooling
+
+- Dependency updates clear the open Dependabot alerts, including `mongodb` 7 and `next` 15.5.29 ([#97](https://github.com/thisonedev/p2p-academy/pull/97)).
+- The SCORM build zips with `fflate` instead of `archiver`.
+- GitHub Actions updates ([#93](https://github.com/thisonedev/p2p-academy/pull/93), [#96](https://github.com/thisonedev/p2p-academy/pull/96)), with `actions/setup-python` added to the license allowlist ([#94](https://github.com/thisonedev/p2p-academy/pull/94)).
+- The lessons check no longer crashes on a non-identifier argument name.
+- The review backoff test in `exec-host.cjs` waits for each run to start and end ([#95](https://github.com/thisonedev/p2p-academy/pull/95)).
+
 ## [0.6.1] - 2026-10-27
 
 Lessons target `@qvac/sdk` 0.22.0. This release fixes `p2p-academy start` on macOS ([#89](https://github.com/thisonedev/p2p-academy/pull/89)) and updates `fast-uri` to 3.1.9 ([#90](https://github.com/thisonedev/p2p-academy/pull/90)).
