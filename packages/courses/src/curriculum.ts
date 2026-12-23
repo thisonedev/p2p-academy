@@ -334,6 +334,12 @@ export const CURRICULUM: CurriculumChapter[] = [
         slug: 'rag-turbovec',
         href: lessonHref('rag', 'rag-turbovec'),
       },
+      {
+        num: '11',
+        title: 'Restrict a vector search to chosen ids',
+        slug: 'rag-turbovec-filtered',
+        href: lessonHref('rag', 'rag-turbovec-filtered'),
+      },
     ],
   },
   {
