@@ -1,91 +1,84 @@
 ---
-title: "Ingest documents into a workspace"
-sourceExample: "packages/sdk/examples/rag/rag-hyperdb/ingest.ts"
+title: 'Ingest documents into a namespace'
+sourceExample: "packages/rag/examples/quickstart.ts"
 platforms: ['node']
 tests:
-  - id: ingests-with-modelid
-    description: 'Calls ragIngest with modelId'
-    pattern: "ragIngest\\s*\\(\\s*\\{[^}]*modelId"
-  - id: names-workspace
-    description: 'Names a workspace string'
-    pattern: "workspace\\s*=\\s*[`'\"][^`'\"]+[`'\"]"
-  - id: sets-chunk-false
-    description: 'Sets chunk: false for short docs'
-    pattern: "ragIngest\\s*\\(\\s*\\{[\\s\\S]*?chunk\\s*:\\s*false"
+  - id: creates-namespace
+    description: 'Creates a namespace with a name and an embedding space'
+    pattern: 'createNamespace\s*\(\s*\{[^}]*name[^}]*space'
+  - id: ingests-documents
+    description: 'Calls ingest() with a namespace and documents'
+    pattern: '\.ingest\s*\(\s*\{[\s\S]*?namespace[\s\S]*?documents'
+  - id: logs-status
+    description: 'Logs the status of each document'
+    pattern: 'console\.log\s*\([^)]*status'
 hints:
-  - "ragIngest is a top-level export, import it alongside loadModel and GTE_LARGE_FP16."
-  - 'The workspace is a string you pick: "my-docs", "tech". It is the namespace your vectors live under.'
-  - "Pass chunk: false for short documents so the SDK does not try to split them."
+  - 'Run rag.createNamespace({ name: "recipes", space }) before anything else. The space is already defined in the starting file.'
+  - 'rag.ingest({ namespace, documents }) takes documents shaped like { id, text }. Build them from samples with map().'
+  - 'The result has a documents array. Each entry has an id and a status.'
 expectedOutput:
-  - "Ingested 3 documents"
+  - '▸ doc-1: created'
+  - '▸ doc-3: created'
 questions:
-  - id: why-rerun-doesnt-double
-    text: "What happens if `ragIngest` runs a second time against the same workspace?"
+  - id: what-space-is-for
+    text: 'What does the embedding space passed to `createNamespace` do?'
     answers:
-      - text: "`ragIngest` wipes the whole workspace before writing anything new."
-        correct: false
-        feedback: "Re-read what happens to already-embedded documents on a second run."
-      - text: "`ragIngest` refuses to run a second time against the same workspace name."
-        correct: false
-        feedback: "Check whether the second run fails outright, or just skips work."
-      - text: "The SDK identifies documents it has already embedded and skips re-ingesting them."
+      - text: 'It records which vectors belong there, so vectors from another space are refused.'
         correct: true
-  - id: what-chunk-false-does
-    text: "Which step of `ragIngest`'s chunk-embed-save pipeline does `chunk: false` skip?"
+      - text: 'It loads the embedding model that the namespace then uses on its own.'
+        correct: false
+        feedback: 'Check which line in the file loads the model.'
+      - text: 'It reserves a fixed amount of disk for the documents you plan to ingest.'
+        correct: false
+        feedback: 'Look at the fields of the space object and what they describe.'
+  - id: second-run
+    text: 'You run the script a second time without changing the documents. What happens?'
     answers:
-      - text: "The chunk step; the whole document becomes one embedded entry instead of being split first."
+      - text: 'Each document is stored again under a new id.'
+        correct: false
+        feedback: 'The ids come from your own code. Check what they are on a second run.'
+      - text: 'Each document is reported as `unchanged` and nothing is written.'
         correct: true
-      - text: "The embed step; the document is stored as raw text with no vector."
+      - text: '`ingest` fails because the ids are already taken.'
         correct: false
-        feedback: "Check whether `ragIngest` still computes a vector for the document when `chunk: false` is set."
-      - text: "The save step; the document is embedded but not written to the workspace."
-        correct: false
-        feedback: "Re-read what the expected output shows the document count doing after this call."
-  - id: why-workspace-survives-runs
-    text: "What is a key characteristic of a RAG workspace that lets its index survive between separate runs of the script?"
+        feedback: 'Think about what a matching id does to the stored document.'
+  - id: who-embeds
+    text: 'Where do the vectors come from during `ingest`?'
     answers:
-      - text: "A workspace skips embedding and stores raw text directly."
+      - text: '`@qvac/rag` ships its own embedding model.'
         correct: false
-        feedback: "Think about what `ragIngest` still has to run before it can save anything to disk."
-      - text: "A workspace can only ever hold a single document, so there's nothing to lose between runs."
+        feedback: 'Look at what `createRag` receives.'
+      - text: 'The documents must already include vectors.'
         correct: false
-        feedback: "Check what `ragIngest` logs as the document count in the expected output."
-      - text: "The workspace persists vectors to disk instead of keeping them only in memory."
+        feedback: 'The documents in this lesson only have an `id` and a `text`.'
+      - text: 'The `embeddings` object you pass to `createRag`, which uses the SDK.'
         correct: true
-  - id: ragturbovec-pinning
-    text: "A workspace was created while `ragTurbovec` was unset, so it's on HyperDB. What happens to it after `qvac.config.json` sets `ragTurbovec: true`?"
-    answers:
-      - text: "It keeps using HyperDB; the adapter is decided once, at creation, not re-evaluated on every open."
-        correct: true
-      - text: "It switches to TurboVec the next time `ragIngest` runs against it."
-        correct: false
-        feedback: "Check whether the adapter choice is re-evaluated on each run, or fixed when the workspace was first created."
-      - text: "`ragIngest` refuses to open it until the workspace is deleted and recreated."
-        correct: false
-        feedback: "Nothing blocks reopening an existing workspace; re-read what changes and what doesn't once the flag turns on later."
 ---
 
-Now that we've built the smallest useful search engine in chapter 3, we're going to scale it up to a workspace that lives on disk.
+In this first lesson, we're going to save three short documents and their embeddings to disk, so they're still there the next time the script runs.
 
-Real search needs persistence: we build the index once, query it many times. The chapter 3 search kept everything in memory; `ragIngest` writes the vectors to a folder under the SDK's data directory and reads them back on the next run.
+A semantic search needs a vector for every document, and computing those vectors takes a model. Keeping them in a variable means repeating that work on each run. Retrieval-Augmented Generation, or RAG, stores them once, finds the passages that match a question and passes those to a language model.
 
-`ragIngest({ modelId, documents, workspace, chunk: false })` runs the whole sequence in one step. `chunk: false` skips the chunking step, so `ragIngest` embeds each document as-is and saves it to the workspace.
+A library called `@qvac/rag` does the storing and searching. It keeps text and vectors in a folder but runs no model itself, so our starting file defines an `embeddings` object, which turns text into vectors through the SDK's `embedBatch()` and `embed()`. We pass that object to `createRag()`, together with a Corestore that writes to the folder.
 
-Without chunking, each document becomes one entry. This is especially useful for short documents that don't need splitting. You would write it like so:
+The `rag` instance we get back groups documents into namespaces, which accept vectors from one model only. The file's `space` object names that model, along with the vector length and the metric for comparing two vectors. To set ours up, we give it a name and that `space`:
 
 ```ts
-const result = await ragIngest({
-  modelId,
-  workspace,
-  documents: samples,
-  chunk: false,
-});
-console.log(`Ingested ${result.processed.length} documents`);
-console.log("First entry:", result.processed[0]);
+await rag.createNamespace({ name: "recipes", space });
 ```
 
-`chunk: false` tells the SDK to skip splitting. The next lesson uses chunking for longer text.
+With `recipes` in place, let's add our samples to it. The method for that is `ingest()`. It accepts documents made of an `id` and a `text`. Its result holds a `status` per document:
 
-> Note: re-running `ragIngest` against the same workspace doesn't double-ingest. The SDK identifies already-embedded documents and skips them. The first run takes the longest; the second is faster.
+```ts
+const result = await rag.ingest({
+  namespace: "recipes",
+  documents: samples.map((text, i) => ({ id: `doc-${i + 1}`, text })),
+});
+for (const doc of result.documents) {
+  console.log(`▸ ${doc.id}: ${doc.status}`);
+}
+```
 
-> Note: the built-in store defaults to HyperDB. Set `ragTurbovec: true` in `qvac.config.json` to put new workspaces on a TurboVec index instead; `ragIngest` and `ragSearch` don't change. `ragIngest` fixes the adapter once, when it creates the workspace: a workspace already on HyperDB stays there even after the flag turns on. TurboVec needs an embedding dimension divisible by 8 and no larger than 1024, which `GTE_LARGE_FP16` meets exactly.
+A first run reports `created`. Before reporting it, `ingest()` split the text into chunks, embedded them and wrote them to disk. Since our samples are short, there is one chunk per text.
+
+> Note: you choose the ids, and they matter on a rerun. An id that already exists replaces its document, while unchanged content is reported as `unchanged` without being embedded again.

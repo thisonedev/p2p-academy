@@ -72,6 +72,23 @@ function npmPackageNameOf(spec) {
   return spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0];
 }
 
+// A package that ships only an `import` entry, such as @qvac/rag, has no
+// CommonJS resolution, so read its export map. Bare package names only.
+function importOnlyEntry(spec) {
+  if (spec !== npmPackageNameOf(spec)) return null;
+  const fs = require('fs');
+  const path = require('path');
+  for (let dir = __dirname; ; dir = path.dirname(dir)) {
+    const root = path.join(dir, 'node_modules', ...spec.split('/'));
+    const manifest = path.join(root, 'package.json');
+    if (fs.existsSync(manifest)) {
+      const entry = JSON.parse(fs.readFileSync(manifest, 'utf8')).exports?.['.']?.import;
+      return typeof entry === 'string' ? path.join(root, entry) : null;
+    }
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
 function qvacSdkToken() {
   return `${TOKEN_PREFIX}qvac-sdk`;
 }
@@ -162,7 +179,11 @@ function resolvePortableToken(spec, { resolveSdk, resolveBuiltin }) {
     if (rest.startsWith('npm-package:')) {
       const importSpec = rest.slice('npm-package:'.length);
       if (!npmDepNames().has(npmPackageNameOf(importSpec))) return null;
-      return resolveBuiltin(importSpec);
+      try {
+        return resolveBuiltin(importSpec);
+      } catch {
+        return importOnlyEntry(importSpec);
+      }
     }
   } catch {
     return null;
@@ -248,6 +269,7 @@ function substitutePortableAssets(code, { coursesDir }) {
 }
 
 module.exports = {
+  importOnlyEntry,
   TOKEN_PREFIX,
   BARE_BUILTINS,
   BARE_PACKAGE_NAMES,

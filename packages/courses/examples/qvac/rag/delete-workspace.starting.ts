@@ -1,27 +1,54 @@
-import {
-  loadModel,
-  unloadModel,
-  GTE_LARGE_FP16,
-  ragIngest,
-  ragDeleteWorkspace,
-} from "@qvac/sdk";
+import { loadModel, unloadModel, embed, embedBatch, close, GTE_LARGE_FP16 } from "@qvac/sdk";
+import { createRag, type EmbeddingSpace } from "@qvac/rag";
+import Corestore from "corestore";
+import os from "node:os";
+import path from "node:path";
+
+// Names the model behind the vectors. A namespace only accepts vectors from its own space.
+const space: EmbeddingSpace = {
+  model: "gte-large",
+  revision: "fp16",
+  dimensions: 1024,
+  metric: "cosine",
+  normalized: false,
+  documentEncoding: "",
+  queryEncoding: "",
+  preprocessing: "none",
+};
 
 async function main() {
-  const workspace = "delete-workspace-demo";
-  const samples = [
-    "A temporary workspace holds documents we want to remove in one go.",
-  ];
-
   const modelId = await loadModel({ modelSrc: GTE_LARGE_FP16 });
 
-  // 1: call ragIngest() into the workspace
+  const embeddings = {
+    space,
+    embedDocuments: async (texts: string[]) => {
+      const { embedding } = await embedBatch({ modelId, inputs: texts });
+      return Float32Array.from(embedding.flat());
+    },
+    embedQuery: async (text: string) => {
+      const { embedding } = await embed({ modelId, text });
+      return Float32Array.from(embedding);
+    },
+  };
 
-  // 2: call ragDeleteWorkspace() to drop it
+  const corestore = new Corestore(path.join(os.tmpdir(), "qvac-rag-drop"));
+  const rag = createRag({ corestore, embeddings });
+  await rag.ready();
 
-  void ragIngest;
-  void ragDeleteWorkspace;
+  const namespace = "delete-workspace-demo";
+  const samples = ["A temporary namespace holds documents we want to remove in one go."];
+  await rag.createNamespace({ name: namespace, space });
+  await rag.ingest({ namespace, documents: samples.map((text, i) => ({ id: `doc-${i + 1}`, text })) });
+  console.log(`▸ Created namespace '${namespace}' with ${samples.length} document`);
 
+  // 1: drop the namespace and log its name and document count
+
+  // 2: log how many namespaces are left
+
+  await rag.close();
+  await corestore.close();
   await unloadModel({ modelId });
+  await close();
 }
 
 main().catch(console.error);

@@ -45,6 +45,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.1
         version: 1.32.1(zod@4.6.7)
+      '@qvac/rag':
+        specifier: ^0.15.0
+        version: 0.15.0(@napi-rs/canvas@0.1.100)(@qvac/turbovec-ggml@0.14.0)(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)(bare-events@2.9.1(bare-abort-controller@1.1.2))(bare-url@2.4.6)
       '@qvac/sdk':
         specifier: ^0.28.0
         version: 0.28.0(@qvac/fabric-darwin-arm64@0.40.0)(@qvac/fabric-darwin-x64@0.40.0)(@qvac/fabric-linux-arm64@0.40.0)(@qvac/fabric-linux-x64@0.40.0)(@qvac/fabric-win32-x64@0.40.0)(bare-fetch@3.2.0(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)(bare-events@2.9.1(bare-abort-controller@1.1.2))(bare-pipe@4.2.3(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)))(bare-pipe@4.2.3(bare-abort-controller@1.1.2)(bare-buffer@3.6.2))(bare-tcp@2.5.3(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)(bare-pipe@4.2.3(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)))
@@ -1499,6 +1502,14 @@ packages:
       '@qvac/fabric-ios':
         optional: true
 
+  '@qvac/rag@0.15.0':
+    resolution: {integrity: sha512-eLKTlz+/ow2davbANNKLGfV1fxdrVTm6XYhP3XHocDKh9bNz3WaRdbbk4u5VlzznyilZKB/w4vdWIWXGzk8V2g==}
+    peerDependencies:
+      '@qvac/turbovec-ggml': ^0.13.0
+    peerDependenciesMeta:
+      '@qvac/turbovec-ggml':
+        optional: true
+
   '@qvac/registry-client@0.9.0':
     resolution: {integrity: sha512-7km6AMZkKs03qtbsTlQjZOjiBPSCNvE7Ye2BHqF3sf6YXvCH7ifE6COGAzJruiz4QZUcjk3zPc0TcACpg2AzQw==}
     engines: {node: ^22.21.0 || >=24.9.0}
@@ -2282,6 +2293,9 @@ packages:
   aria-hidden@1.2.6:
     resolution: {integrity: sha512-ik3ZgC9dY/lYVVM++OISsaYDeg1tb0VtP5uL3ouh1koGOaUMDPpbFIei4JkFimWUFPn90sbMNMXQAIVOlnYKJA==}
     engines: {node: '>=10'}
+
+  asenion@0.1.0:
+    resolution: {integrity: sha512-aUlZm/mZpPMzdSJgyvE7m5tdIy/eTd9214Ka1OLbt5GKTs1/oKmUpwooRljp1sr770NgpoCpR6LudN8rF1ZRMw==}
 
   astring@1.9.0:
     resolution: {integrity: sha512-LElXdjswlqjWrPpJFg1Fx4wpkOCxj1TDHlSV4PlaRxHGWko024xICaa97ZkMfs6DRKlCguiAI+rbXv5GWwXIkg==}
@@ -4349,6 +4363,9 @@ packages:
   raf@3.4.1:
     resolution: {integrity: sha512-Sq4CW4QhwOHE8ucn6J34MqtZCeWFP2aQSmrlroYgqAV1PjStIhJXxYuTgUIfkEk7zTLjmIjLmU5q+fbD1NnOJA==}
 
+  rag-extract@0.2.6:
+    resolution: {integrity: sha512-tK66RikXT3g7TEh5M7lTIx0cTilpORj9YPOLsQjl8pB5/rOpycKqBOcso4FoD6qfDWYukBj6nDsrGrqamHK8yg==}
+
   random-array-iterator@1.0.0:
     resolution: {integrity: sha512-u7xCM93XqKEvPTP6xZp2ehttcAemKnh73oKNf1FvzuVCfpt6dILDt1Kxl1LeBjm2iNIeR49VGFhy4Iz3yOun+Q==}
 
@@ -4828,6 +4845,10 @@ packages:
     resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==}
     engines: {node: '>=20.18.1'}
 
+  unicode-to-plain-text@2.2.0:
+    resolution: {integrity: sha512-s87W8Tvv8rTxavL4rgrvwecPv10ZCYdVnCeFTYF84NGFVRxPJvKLpWvGN17GE6wH/7TdgIXL2LvhKYQRWN7hrw==}
+    engines: {node: '>=18.0.0'}
+
   unified@11.0.5:
     resolution: {integrity: sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==}
 
@@ -4857,6 +4878,14 @@ packages:
 
   unordered-set@2.0.1:
     resolution: {integrity: sha512-eUmNTPzdx+q/WvOHW0bgGYLWvWHNT3PTKEQLg0MAQhc0AHASHVHoP/9YytYd4RBVariqno/mEUhVZN98CmD7bg==}
+
+  unpdf@1.6.2:
+    resolution: {integrity: sha512-zQ80ySoPuPHOsvIoRp/nJyQt8TOUoTh1+WBCGcBvlddQNgKDLRwm0AY3x8Q35I7+kIiRSgqMx+Ma2pl9McIp7A==}
+    peerDependencies:
+      '@napi-rs/canvas': ^0.1.69
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
 
   unpipe@1.0.0:
     resolution: {integrity: sha512-pjy2bYhSsufwWlKwPc+l3cN7+wuJlK6uz0YdJEOlQDbl6jo/YlPi4mb8agUkVC8BF7V8NuzeyPNqRksA3hztKQ==}
@@ -4920,6 +4949,10 @@ packages:
   walk-up-path@4.0.0:
     resolution: {integrity: sha512-3hu+tD8YzSLGuFYtPRb48vdhKMi0KQV5sn+uWr8+7dMEq/2G/dtLrdDinkLjqq5TIbIBjYJ4Ax/n3YiaW7QM8A==}
     engines: {node: 20 || >=22}
+
+  web-streams-polyfill@3.3.3:
+    resolution: {integrity: sha512-d2JWLCivmZYTSIoge9MsgFCZrt571BikcWGYkjC1khllbTeDlGqZ2D8vD8E/lJa8WGWbb7Plm8/XJYV7IJHZZw==}
+    engines: {node: '>= 8'}
 
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
@@ -5926,6 +5959,27 @@ snapshots:
       - bare-tcp
       - react-native-b4a
 
+  '@qvac/rag@0.15.0(@napi-rs/canvas@0.1.100)(@qvac/turbovec-ggml@0.14.0)(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)(bare-events@2.9.1(bare-abort-controller@1.1.2))(bare-url@2.4.6)':
+    dependencies:
+      '@qvac/error': 0.1.1
+      bare-crypto: 1.18.0(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)(bare-events@2.9.1(bare-abort-controller@1.1.2))
+      bare-fs: 4.10.0(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)
+      hyperbee: 2.27.3(bare-abort-controller@1.1.2)
+      hyperdb: 6.7.0(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)(bare-url@2.4.6)
+      hyperschema: 1.21.0(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)
+      rag-extract: 0.2.6(@napi-rs/canvas@0.1.100)
+      zod: 4.6.7
+    optionalDependencies:
+      '@qvac/turbovec-ggml': 0.14.0
+    transitivePeerDependencies:
+      - '@napi-rs/canvas'
+      - bare-abort-controller
+      - bare-buffer
+      - bare-events
+      - bare-url
+      - react-native-b4a
+      - sodium-javascript
+
   '@qvac/registry-client@0.9.0(bare-abort-controller@1.1.2)(bare-buffer@3.6.2)(bare-url@2.4.6)':
     dependencies:
       '@qvac/error': 0.1.1
@@ -6784,6 +6838,13 @@ snapshots:
   aria-hidden@1.2.6:
     dependencies:
       tslib: 2.8.1
+
+  asenion@0.1.0:
+    dependencies:
+      b4a: 1.8.1
+      unicode-to-plain-text: 2.2.0
+    transitivePeerDependencies:
+      - react-native-b4a
 
   astring@1.9.0: {}
 
@@ -10169,6 +10230,17 @@ snapshots:
       performance-now: 2.1.0
     optional: true
 
+  rag-extract@0.2.6(@napi-rs/canvas@0.1.100):
+    dependencies:
+      asenion: 0.1.0
+      b4a: 1.8.1
+      bare-abort-controller: 1.1.2
+      unpdf: 1.6.2(@napi-rs/canvas@0.1.100)
+      web-streams-polyfill: 3.3.3
+    transitivePeerDependencies:
+      - '@napi-rs/canvas'
+      - react-native-b4a
+
   random-array-iterator@1.0.0: {}
 
   range-parser@1.3.0: {}
@@ -10793,6 +10865,8 @@ snapshots:
   undici@7.30.1:
     optional: true
 
+  unicode-to-plain-text@2.2.0: {}
+
   unified@11.0.5:
     dependencies:
       '@types/unist': 3.0.3
@@ -10838,6 +10912,10 @@ snapshots:
   unix-path-resolve@1.0.2: {}
 
   unordered-set@2.0.1: {}
+
+  unpdf@1.6.2(@napi-rs/canvas@0.1.100):
+    optionalDependencies:
+      '@napi-rs/canvas': 0.1.100
 
   unpipe@1.0.0: {}
 
@@ -10899,6 +10977,8 @@ snapshots:
       vfile-message: 4.0.3
 
   walk-up-path@4.0.0: {}
+
+  web-streams-polyfill@3.3.3: {}
 
   webidl-conversions@8.0.1: {}
 

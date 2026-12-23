@@ -16,7 +16,7 @@ tests:
     description: 'Writes a snapshot and opens it with loadVectorIndex()'
     pattern: "\\.write\\s*\\(\\s*\\{\\s*path[\\s\\S]{0,300}loadVectorIndex\\s*\\("
 hints:
-  - "Embed all four texts in one embed() run, then pass dim: vectors[0]!.length to createVectorIndex() and add the batch with index.add({ ids, vectors })."
+  - "Embed all four texts in one embedBatch() run, then pass dim: vectors[0]!.length to createVectorIndex() and add the batch with index.add({ ids, vectors })."
   - "Embed the query on its own and pass the vector to index.search({ query, k: 2 }). Look up each hit.id in the documents map."
   - "index.write({ path }) resolves to the absolute path it used. Dispose the index, then reopen that path with loadVectorIndex({ path })."
 expectedOutput:
@@ -61,18 +61,18 @@ questions:
 
 In this lesson, we're going to keep four short documents in a plain `Map` and let the SDK search them by their embeddings.
 
-So far in this chapter, you kept each document's text and its vector in one place. A RAG workspace held both inside the SDK, while SQLite and MongoDB stored both outside it. Now you split them up: your code keeps the documents, and the SDK keeps only the vectors and runs the search.
+So far in this chapter, you kept each document's text and its vector in one place. A `@qvac/rag` namespace held both, and so did SQLite and MongoDB. Now you split them up: your code keeps the documents, and the SDK keeps only the vectors and runs the search.
 
 The SDK does this with a function called `createVectorIndex()`. It creates an empty vector index inside the SDK worker and returns a handle with `add()` and `search()` methods.
 
-New workspaces use TurboVec when the `ragTurbovec` flag is on. This index uses TurboVec too, and its default storage mode is `VectorIndexStorage.TURBOVEC_Q4`.
+The index is built on TurboVec, and its default storage mode is `VectorIndexStorage.TURBOVEC_Q4`.
 
 The index stores each vector under an id you choose, and a search returns those ids. The starting file builds `ids` from the keys of the `documents` map, so every id from a search is also a key in that map.
 
-Start by embedding all four texts in one `embed()` run. The first vector's length sets `dim`, which every vector you add and every query must match:
+Start by embedding all four texts in one `embedBatch()` run. The first vector's length sets `dim`, which every vector you add and every query must match:
 
 ```ts
-const { embedding: vectors } = await embed({ modelId, text: texts });
+const { embedding: vectors } = await embedBatch({ modelId, inputs: texts });
 const index = await createVectorIndex({
   dim: vectors[0]!.length,
   storage: VectorIndexStorage.TURBOVEC_Q4,

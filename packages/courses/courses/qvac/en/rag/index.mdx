@@ -1,26 +1,25 @@
 ---
 title: RAG
-description: Eleven lessons that connect the embedding workflow to a persistent workspace, then search, reindex, list, save, delete, drop, or send the vectors to an external vector DB, MongoDB Atlas or a standalone TurboVec index.
+description: Ten lessons that move the embedding workflow onto disk with @qvac/rag, then keep the vectors in SQLite, MongoDB Atlas or a standalone TurboVec index.
 ---
 
 Now that we can do an in-memory search, we're going to add persistence with RAG, short for Retrieval-Augmented Generation.
 
-The tiny search engine from chapter 3 lived entirely in memory, and the corpus was rebuilt every run. RAG provides a workspace instead: a folder on disk where vectors are stored between runs, indexed by name, and ready to query.
+The tiny search engine from chapter 3 lived entirely in memory, and each run embedded the corpus again. `@qvac/rag` keeps the chunks and their vectors on disk, grouped into named namespaces and ready to search.
 
-The `rag*` family covers the full lifecycle: ingest, search, chunk, reindex, list, save pre-computed vectors, delete individual entries, drop a whole workspace. When the built-in store isn't enough, the same `embed()` function feeds an external vector DB.
+The first seven lessons cover that library: ingest, search, chunk, list, save vectors you already have, delete documents and drop a namespace. The last three keep the vectors somewhere else, and use the same SDK embeddings.
 
 [Start Lesson 1 →](/courses/qvac/en/rag/ingest-documents)
 
 ### All lessons in this chapter
 
-1. [Ingest documents into a workspace](/courses/qvac/en/rag/ingest-documents)
-2. [Search a RAG workspace](/courses/qvac/en/rag/search-workspace)
+1. [Ingest documents into a namespace](/courses/qvac/en/rag/ingest-documents)
+2. [Search a namespace](/courses/qvac/en/rag/search-workspace)
 3. [Chunk documents for RAG](/courses/qvac/en/rag/chunk-documents)
-4. [Reindex a RAG workspace after many writes](/courses/qvac/en/rag/reindex)
-5. [List and close workspaces](/courses/qvac/en/rag/list-and-close)
-6. [Save pre-computed embeddings to a RAG workspace](/courses/qvac/en/rag/save-embeddings)
-7. [Delete documents from a RAG workspace](/courses/qvac/en/rag/delete-embeddings)
-8. [Delete a RAG workspace and its data](/courses/qvac/en/rag/delete-workspace)
-9. [Build RAG with an external vector DB](/courses/qvac/en/rag/external-vector-db)
-10. [Build RAG with MongoDB Atlas Vector Search](/courses/qvac/en/rag/rag-mongodb)
-11. [Search your own documents with a TurboVec vector index](/courses/qvac/en/rag/rag-turbovec)
+4. [List and delete namespaces](/courses/qvac/en/rag/list-and-close)
+5. [Save pre-computed embeddings](/courses/qvac/en/rag/save-embeddings)
+6. [Delete documents from a namespace](/courses/qvac/en/rag/delete-embeddings)
+7. [Delete a namespace and its data](/courses/qvac/en/rag/delete-workspace)
+8. [Build RAG with an external vector DB](/courses/qvac/en/rag/external-vector-db)
+9. [Build RAG with MongoDB Atlas Vector Search](/courses/qvac/en/rag/rag-mongodb)
+10. [Search your own documents with a TurboVec vector index](/courses/qvac/en/rag/rag-turbovec)

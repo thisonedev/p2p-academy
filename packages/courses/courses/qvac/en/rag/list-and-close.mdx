@@ -1,63 +1,68 @@
 ---
-title: List and close workspaces
-sourceExample: "packages/sdk/examples/rag/rag-hyperdb/workspaces.ts"
+title: 'List and delete namespaces'
+sourceExample: "packages/rag/examples/quickstart.ts"
 platforms: ['node']
 tests:
-  - id: lists-workspaces
-    description: Calls ragListWorkspaces and iterates the result
-    pattern: "ragListWorkspaces\\s*\\(\\s*\\)"
-  - id: closes-workspace
-    description: Calls ragCloseWorkspace with deleteOnClose true
-    pattern: "ragCloseWorkspace\\s*\\(\\s*\\{[^}]*deleteOnClose\\s*:\\s*true"
+  - id: lists-namespaces
+    description: 'Calls listNamespaces()'
+    pattern: 'listNamespaces\s*\(\s*\)'
+  - id: prints-counts
+    description: 'Prints the document and chunk counts'
+    pattern: 'documentCount[\s\S]*?chunkCount'
 hints:
-  - "ragListWorkspaces() takes no arguments; it enumerates the workspace directory."
-  - "ragCloseWorkspace({ workspace, deleteOnClose: true }) deletes the workspace from disk. Pass deleteOnClose: false if you want to close the connection but keep the data."
-  - "A workspace auto-closes when the process exits, so ragCloseWorkspace is for explicit cleanup during long-running sessions."
+  - 'rag.listNamespaces() takes no arguments and resolves to an array.'
+  - 'Each entry has a name, a documentCount and a chunkCount.'
+  - 'rag.close() and corestore.close() are already in the starting file.'
 expectedOutput:
-  - "▸ recipes (open)"
-  - "▸ notes (open)"
-  - "▸ Deleted 'recipes' workspace"
+  - '▸ recipes (1 documents, 1 chunks)'
+  - '▸ Deleted the ''recipes'' namespace'
 questions:
-  - id: what-open-flag-means
-    text: "What does the `open` field on an entry from `ragListWorkspaces()` tell you?"
+  - id: close-keeps-data
+    text: 'What does `rag.close()` do to the stored documents?'
     answers:
-      - text: "Whether the workspace currently has any documents stored in it."
+      - text: 'It deletes them along with the folder.'
         correct: false
-        feedback: "Check what `open` is described as tracking: loaded state, or document count."
-      - text: "Whether the workspace is still loaded in memory or has already been torn down."
+        feedback: 'Deleting has its own method in this script.'
+      - text: 'It keeps them on disk for the next run.'
         correct: true
-      - text: "Whether the workspace is accepting new writes right now."
+      - text: 'It moves them into memory until the process exits.'
         correct: false
-        feedback: "Think about what closing a workspace changes, covered a bit further down."
-  - id: deleteonclose-true-vs-false
-    text: "What's the difference between `deleteOnClose: true` and `deleteOnClose: false` on `ragCloseWorkspace`?"
+        feedback: 'Think about where the vectors were written.'
+  - id: who-closes-corestore
+    text: 'Why does the script also run `corestore.close()`?'
     answers:
-      - text: "true also wipes the on-disk folder; false only drops the in-memory handle and leaves the files."
+      - text: '`rag.close()` leaves the Corestore open, because your code created it.'
         correct: true
-      - text: "true keeps the data but renames the workspace."
+      - text: 'The Corestore holds the embedding model.'
         correct: false
-        feedback: "Re-read what `deleteOnClose` is described as removing."
-      - text: "false closes the workspace faster because it skips a disk write."
+        feedback: 'Which function loaded the model?'
+      - text: 'It is what deletes the namespace.'
         correct: false
-        feedback: "Check what stays on disk when `deleteOnClose` is false, not how long the call takes."
+        feedback: 'Look for the line that names the namespace.'
+  - id: counts
+    text: 'What does `chunkCount` report for a namespace?'
+    answers:
+      - text: 'The number of searches run against it.'
+        correct: false
+        feedback: 'The counts describe what is stored.'
+      - text: 'The number of dimensions in each vector.'
+        correct: false
+        feedback: 'Dimensions belong to the embedding space.'
+      - text: 'The number of stored chunks across all its documents.'
+        correct: true
 ---
 
-Workspaces live on disk under the SDK's data directory. `ragListWorkspaces()` reads them back so we can see what's there. `ragCloseWorkspace({ workspace, deleteOnClose })` tears one down.
+A folder that holds recipes today may hold meeting notes tomorrow, and your script has no record of what earlier runs saved. Before changing anything, you want to see what's in it. For that, the library has a method called `listNamespaces()`.
 
-`ragListWorkspaces()` returns an array of `{ name, open }` objects, where the `open` flag tells us if the workspace is still loaded or already torn down. The loop prints one line per workspace:
+It returns the namespaces by name, with a `documentCount` and a `chunkCount` for them. We turn those into one line per entry, like this:
 
 ```ts
-for (const ws of workspaces) {
-  console.log(`▸ ${ws.name} (${ws.open ? "open" : "closed"})`);
+console.log("Namespaces:");
+for (const ns of await rag.listNamespaces()) {
+  console.log(`▸ ${ns.name} (${ns.documentCount} documents, ${ns.chunkCount} chunks)`);
 }
 ```
 
-Closing a workspace is a single step. `deleteOnClose: true` drops the in-memory handle and wipes the on-disk folder. `ragCloseWorkspace` itself only needs the workspace name:
+After the loop, the script deletes `recipes` with `dropNamespace()`. Next, `rag.close()` waits for pending work and closes the library's database. The Corestore stays open afterwards, since your code created it. We close it last, with `corestore.close()`.
 
-```ts
-await ragCloseWorkspace({ workspace: "tech", deleteOnClose: true });
-```
-
-If we pass `deleteOnClose: false`, the workspace files stay on disk but the in-memory handle is dropped. A workspace auto-closes when the process exits, so this is for explicit cleanup during long-running sessions.
-
-> Note: `deleteOnClose` is the right name for "remove from disk." Pass `false` when you want to keep the data but release the in-memory handle.
+> Note: closing never deletes data. Documents stay on disk until you delete them or drop their namespace.

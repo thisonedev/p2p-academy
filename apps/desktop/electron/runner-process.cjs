@@ -21,6 +21,7 @@ const {
   lessonShimPath,
   LESSON_SHIMS,
   fileSpecifier,
+  importOnlyEntry,
 } = require('../shared/portable-lesson-imports.cjs');
 const { LESSON_DONE_MARKER } = require('../shared/lesson-done.cjs');
 const { TEARDOWN_NAMES, TEARDOWN_CODES } = require('./teardown-noise.cjs');
@@ -258,7 +259,8 @@ function resolveImport(spec, runtime, portable) {
   try {
     return fileSpecifier(parentRequire.resolve(spec));
   } catch {
-    return spec;
+    const entry = importOnlyEntry(spec);
+    return entry ? fileSpecifier(entry) : spec;
   }
 }
 

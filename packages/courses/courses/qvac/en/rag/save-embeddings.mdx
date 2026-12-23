@@ -1,60 +1,82 @@
 ---
-title: "Save pre-computed embeddings to a RAG workspace"
-sourceExample: "packages/sdk/examples/rag/rag-hyperdb/pipeline.ts"
+title: 'Save pre-computed embeddings'
+sourceExample: "packages/rag/examples/quickstart.ts"
 platforms: ['node']
 tests:
-  - id: calls-ragsave
-    description: Calls ragSaveEmbeddings with a workspace and documents
-    pattern: "ragSaveEmbeddings\\s*\\(\\s*\\{[^}]*workspace[^}]*documents"
-  - id: fills-embedding-model-id
-    description: Fills embeddingModelId on each embedded doc
-    pattern: "embeddingModelId"
+  - id: embeds-first
+    description: 'Embeds the samples with embedBatch()'
+    pattern: 'embedBatch\s*\(\s*\{\s*modelId\s*,\s*inputs\s*:\s*samples'
+  - id: ingests-vectors
+    description: 'Passes chunks with their embedding to ingest()'
+    pattern: 'chunks\s*:\s*\[\s*\{[^}]*embedding'
+  - id: passes-space-id
+    description: 'Passes the spaceId from createNamespace'
+    pattern: '\.ingest\s*\([\s\S]*?spaceId'
 hints:
-  - "ragIngest runs chunk, embed, and save in one call. ragSaveEmbeddings is the third step on its own, for when you've already embedded the vectors, or want to store vectors from a different model."
-  - "Each RagEmbeddedDoc has id, content, embedding (number[]), and the embeddingModelId that produced it. The modelId field on the doc must match the model used for search, since scores are model-specific."
-  - "ragSaveEmbeddings returns a `processed` array of { status, id, error }. Count the fulfilled entries to know how many made it to disk."
+  - 'createNamespace returns a spaceId. Keep it for the documents.'
+  - 'embedBatch({ modelId, inputs: samples }) returns one vector for each sample, in order.'
+  - 'A document with its own vectors looks like { id, spaceId, chunks: [{ content, embedding }] }.'
 expectedOutput:
-  - "▸ Saved"
-  - "embeddings to the workspace"
+  - '▸ Saved 3/3 documents with their embeddings'
 questions:
-  - id: why-carry-embeddingmodelid
-    text: "What is a key consideration behind giving each `RagEmbeddedDoc` its own `embeddingModelId`?"
+  - id: space-id
+    text: 'Why does each document state the `spaceId`?'
     answers:
-      - text: "It's a display label with no effect on search results."
+      - text: 'It is the file name the vector is saved under.'
         correct: false
-        feedback: "Think about what would go wrong if a search compared vectors from two different models as if they matched."
-      - text: "`embeddingModelId` picks which model `ragSaveEmbeddings` uses to compute the vector."
-        correct: false
-        feedback: "Check whether `ragSaveEmbeddings` computes anything, or just stores what it's handed."
-      - text: "It has to match the `modelId` passed to `ragSearch` later, since similarity scores only make sense between vectors from the same model."
+        feedback: 'You choose document ids yourself. The space is something else.'
+      - text: 'It states which embedding space produced the vector, and it must match the namespace.'
         correct: true
-  - id: why-no-model-needed
-    text: "What lets `ragSaveEmbeddings` skip loading a model?"
+      - text: 'It names the model that `ingest` should load.'
+        correct: false
+        feedback: 'This call stores vectors that already exist.'
+  - id: no-port
+    text: 'This script gives `createRag` no `embeddings` object. Why does it still work?'
     answers:
-      - text: "It computes a cheaper approximate embedding without a full model."
+      - text: 'The library falls back to a built-in model.'
         correct: false
-        feedback: "Re-read whether `ragSaveEmbeddings` needs a model at all, or just stores precomputed vectors."
-      - text: "It's a storage-only operation; the embeddings are already computed before this call runs."
+        feedback: 'The library ships no model.'
+      - text: 'The text is stored without any vector.'
+        correct: false
+        feedback: 'Look at what each chunk contains.'
+      - text: 'The vectors are computed before `ingest`, so the library has nothing to embed.'
         correct: true
-      - text: "It borrows whatever model `ragSearch` loaded earlier in the process."
+  - id: dimensions
+    text: 'What must be true of each `embedding`?'
+    answers:
+      - text: 'It has as many values as the space has dimensions.'
+        correct: true
+      - text: 'It has one value for each word in the chunk.'
         correct: false
-        feedback: "Think about the order these calls run in, and whether a search has even happened yet."
+        feedback: 'An embedding has a fixed length, whatever the text.'
+      - text: 'It is sorted from the largest value to the smallest.'
+        correct: false
+        feedback: 'The order of the numbers in a vector matters.'
 ---
 
-Now that we have the chunk-embed-save sequence running through `ragIngest`, we're going to break it apart. This lesson covers the third step on its own: saving vectors you've already computed.
+Now that we've let `ingest()` embed our texts, we're going to compute the vectors ourselves and have it only store them. You would do this when the embeddings already exist, for instance from an earlier batch job. This script creates `rag` without an `embeddings` object.
 
-`ragSaveEmbeddings` stores one `RagEmbeddedDoc` per entry. Each one has an `id`, the `content`, the `embedding` (a `number[]`), and the `embeddingModelId` that produced the vector. The `embeddingModelId` must match the `modelId` passed to `ragSearch` later, since cosine similarity is only meaningful between vectors from the same model.
-
-`ragSaveEmbeddings({ workspace, documents })` writes the `RagEmbeddedDoc` array to disk and returns `processed`, a per-entry `{ status, id, error }` array. Count the fulfilled entries to find out how many made it to disk:
+A vector alone doesn't say which model produced it. For that, `createNamespace()` returns a `spaceId`, a hash of the fields in `space`, and the documents you bring have to include it. We start by embedding the samples in one batch:
 
 ```ts
-const saveResult = await ragSaveEmbeddings({
-  workspace: "save-embeddings-demo",
-  documents: embeddedDocs,
-});
-
-const saved = saveResult.filter((r) => r.status === "fulfilled").length;
-console.log(`▸ Saved ${saved}/${saveResult.length} embeddings to the workspace`);
+const { embedding: vectors } = await embedBatch({ modelId, inputs: samples });
 ```
 
-> Note: `ragSaveEmbeddings` is a storage-only operation. The SDK doesn't need the model on hand to save. It only needs the model to search. Re-running with the same `id` is idempotent; the existing entry is overwritten.
+`vectors[i]` belongs to `samples[i]`, which lets us put a text and its vector in `chunks`, next to the `spaceId`:
+
+```ts
+const result = await rag.ingest({
+  namespace: "save-embeddings-demo",
+  documents: samples.map((content, i) => ({
+    id: `doc-${i + 1}`,
+    spaceId,
+    chunks: [{ content, embedding: vectors[i]! }],
+  })),
+});
+
+console.log(`▸ Saved ${result.documents.length}/${samples.length} documents with their embeddings`);
+```
+
+A vector's length has to match `space.dimensions`. A `spaceId` from another space fails with `EMBEDDING_SPACE_MISMATCH`, even when the lengths agree.
+
+> Note: `@qvac/rag` never applies `documentEncoding` or `queryEncoding`. If your model expects such prefixes, add them before embedding.

@@ -52,6 +52,7 @@
     "@academy/constants": "workspace:*",
     "@academy/validation": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.1",
+    "@qvac/rag": "^0.15.0",
     "@qvac/sdk": "^0.28.0",
     "@sqliteai/sqlite-wasm": "^3.50.4-sync.0.8.30-vector.0.9.23",
     "bare-crypto": "^1.15.3",

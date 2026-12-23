@@ -1,75 +1,81 @@
 ---
-title: "Search a RAG workspace"
-sourceExample: "packages/sdk/examples/rag/rag-hyperdb/ingest.ts"
+title: 'Search a namespace'
+sourceExample: "packages/rag/examples/quickstart.ts"
 platforms: ['node']
 tests:
-  - id: searches-with-modelid
-    description: 'Calls ragSearch with modelId and workspace'
-    pattern: "ragSearch\\s*\\(\\s*\\{[^}]*modelId"
-  - id: passes-topk
-    description: 'Passes a topK option'
-    pattern: "ragSearch\\s*\\(\\s*\\{[^}]*topK"
-  - id: iterates-results
-    description: 'Iterates over the search results'
-    pattern: "for\\s*\\(\\s*const\\s+\\w+\\s+of\\s+results|results\\.forEach|for\\s*\\(\\s*let"
+  - id: searches-namespace
+    description: 'Calls search() with a namespace scope'
+    pattern: '\.search\s*\(\s*\{[\s\S]*?scope\s*:\s*\{\s*namespace'
+  - id: passes-k
+    description: 'Asks for a number of results with k'
+    pattern: '\.search\s*\(\s*\{[\s\S]*?\bk\s*:\s*\d'
+  - id: prints-results
+    description: 'Prints the score and content of each result'
+    pattern: '\.score[\s\S]*?\.content'
 hints:
-  - "ragSearch takes { modelId, workspace, query, topK }. The same modelId used to ingest, embeddings are model-specific."
-  - "topK controls how many results are returned. 3 to 5 is a sensible default for chat use."
-  - "Each result has a score and a content field. Sort or filter on score if you want a confidence threshold."
+  - 'rag.search({ scope: { namespace: "recipes" }, query, k: 3 }) returns an array, best match first.'
+  - 'Each result has a score and a content field.'
+  - 'result.score.toFixed(4) keeps the score readable.'
 expectedOutput:
-  - "Query: machine learning"
-  - "Score 0.8712: Machine learning is a subset of artificial intelligence..."
-  - "Score 0.6234: Deep learning uses neural networks..."
+  - '1. (Score: 0.9'
+  - 'Take two slices of bread'
 questions:
-  - id: why-modelid-must-match
-    text: "What has to be true about the `modelId` passed to `ragSearch` for similarity scores to mean anything?"
+  - id: what-k-controls
+    text: 'What does `k` control in `rag.search()`?'
     answers:
-      - text: "Different models put vectors in different spaces, so cross-model similarity scores are meaningless."
+      - text: 'The lowest score a result needs to be returned.'
+        correct: false
+        feedback: 'There is a separate option for a score floor.'
+      - text: 'The most results it returns.'
         correct: true
-      - text: "`modelId` only affects how fast the search runs; the scores stay unaffected."
+      - text: 'How many documents are embedded before searching.'
         correct: false
-        feedback: "Re-read what determines whether a similarity score means anything at all."
-      - text: "`ragSearch` fails whenever the `modelId` doesn't match exactly."
-        correct: false
-        feedback: "Check what the concept paragraph says happens when the models differ, rather than assuming it fails."
-  - id: what-topk-controls
-    text: "What does `topK` control on a `ragSearch` call?"
+        feedback: 'Think about which text gets embedded during a search.'
+  - id: text-query
+    text: 'What happens to the `query` string?'
     answers:
-      - text: "The minimum similarity score a result must clear to be included."
+      - text: 'It is matched word for word against the stored text.'
         correct: false
-        feedback: "Check what `topK` actually controls, and what it doesn't."
-      - text: "How many results are returned; there's no minimum score a result has to clear."
+        feedback: 'Compare the query with the winning document. Do they share the exact wording?'
+      - text: 'It is stored in the namespace as a new document.'
+        correct: false
+        feedback: 'Check whether searching changes the namespace.'
+      - text: 'It is embedded with `embedQuery`, and the vector is compared with the stored ones.'
         correct: true
-      - text: "How many documents get re-embedded before the search runs."
+  - id: missing-namespace
+    text: 'What does `search` do when the namespace does not exist?'
+    answers:
+      - text: 'It fails with an error.'
+        correct: true
+      - text: 'It returns an empty array.'
         correct: false
-        feedback: "Think about whether `ragSearch` embeds new documents, or just queries what's already indexed."
+        feedback: 'Re-read how the text describes a scope that names a missing namespace.'
+      - text: 'It creates the namespace and searches it.'
+        correct: false
+        feedback: 'Only one method creates namespaces. Which one?'
 ---
 
-We've got a workspace from the previous lesson. This lesson queries it.
+Now that documents are on disk, we can ask questions about them. Our starting file saves three short ones to a namespace called `recipes`, and the method for querying it is `search()`.
 
-`ragSearch({ modelId, workspace, query, topK })` returns an array of `{ score, content }`. The `modelId` must match the one used at ingest, because different models put vectors in different spaces and cross-model similarity scores are meaningless.
-
-Result is sorted by score descending. It looks like:
+It turns your question into a vector and compares that with the stored ones. Your words don't have to match theirs. You pass the `query`, a `scope` that names where to look, and `k`, the most results you want. To ask about a sandwich, we fill them in as follows:
 
 ```ts
-const results = await ragSearch({
-  modelId,
-  workspace,
-  query,
-  topK: 3,
+const results = await rag.search({
+  scope: { namespace: "recipes" },
+  query: "How do I make a peanut butter sandwich?",
+  k: 3,
 });
 ```
 
-`slice(0, 80)` clips the preview to one line. 80 chars is arbitrary, pick what fits your terminal. Also, the loop uses `toFixed(4)` for the score so keep that in mind:
+The `results` array arrives best match first. We log a result's `score` above its `content`, which shows how far apart the matches are:
 
 ```ts
-let i = 0;
-for (const result of results) {
-  console.log(`Score ${result.score.toFixed(4)}: ${result.content.slice(0, 80)}...`);
-  i += 1;
-}
+results.forEach((result, index) => {
+  console.log(`${index + 1}. (Score: ${result.score.toFixed(4)})`);
+  console.log(`   ${result.content}`);
+});
 ```
 
-Each `result` has the same `content` you passed in, plus a `score` field. Higher scores mean closer matches.
+This namespace uses the `cosine` metric, which means a higher score is a closer match. A result also includes `documentId`, which you can use to find the original record.
 
-> Note: `topK` is an integer, not a "score threshold". If you want to filter by confidence, sort by `score` and drop anything below your threshold.
+> Note: `search()` can return an unrelated text just to reach `k` results. To drop weak matches, pass `minScore`.

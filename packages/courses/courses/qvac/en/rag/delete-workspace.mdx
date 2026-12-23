@@ -1,72 +1,73 @@
 ---
-title: "Delete a RAG workspace and its data"
-sourceExample: "packages/sdk/examples/rag/rag-hyperdb/workspaces.ts"
+title: 'Delete a namespace and its data'
+sourceExample: "packages/rag/examples/quickstart.ts"
 platforms: ['node']
 tests:
-  - id: calls-ragcloseworkspace-delete
-    description: 'Calls ragCloseWorkspace with deleteOnClose: true'
-    pattern: "ragCloseWorkspace\\s*\\(\\s*\\{[^}]*deleteOnClose"
-  - id: names-a-workspace
-    description: Names a workspace string for the ingest
-    pattern: "workspace\\s*=\\s*[`'\"][^`'\"]+[`'\"]"
+  - id: drops-namespace
+    description: 'Calls dropNamespace() with the name'
+    pattern: 'dropNamespace\s*\(\s*\{\s*name'
+  - id: lists-after
+    description: 'Lists the namespaces after the drop'
+    pattern: 'dropNamespace[\s\S]*?listNamespaces'
 hints:
-  - "ragCloseWorkspace({ workspace, deleteOnClose: true }) drops the workspace folder and its on-disk files in one call."
-  - "Without `deleteOnClose: true`, ragCloseWorkspace only releases the in-memory handle and keeps the on-disk data."
-  - "After ragCloseWorkspace resolves, the workspace name is reusable for a fresh ragIngest."
+  - 'rag.dropNamespace({ name }) removes the namespace and everything in it.'
+  - 'It resolves to { name, documentCount, chunkCount }.'
+  - 'rag.listNamespaces() shows what is left.'
 expectedOutput:
-  - "▸ Created workspace"
-  - "▸ Deleted workspace"
+  - '▸ Created namespace ''delete-workspace-demo'' with 1 document'
+  - '▸ Deleted namespace ''delete-workspace-demo'' with 1 document'
+  - '▸ Namespaces left: 0'
 questions:
-  - id: what-flips-close-to-delete
-    text: "What makes `ragCloseWorkspace` delete a workspace instead of just closing it?"
+  - id: what-goes
+    text: 'What does `dropNamespace` remove?'
     answers:
-      - text: "Calling `ragIngest` a second time against the same workspace name."
+      - text: 'Only the search index, leaving the documents.'
         correct: false
-        feedback: "Think about which call above is responsible for removal, not for creation."
-      - text: "Calling a different function, `ragDeleteWorkspace`, instead of `ragCloseWorkspace`."
-        correct: false
-        feedback: "Check which function name the code example calls."
-      - text: "Passing `deleteOnClose: true` instead of omitting it or passing false."
+        feedback: 'Think about what a namespace holds.'
+      - text: 'The namespace with all its documents and chunks.'
         correct: true
-  - id: ingest-after-delete
-    text: "After `ragCloseWorkspace` runs with `deleteOnClose: true`, what happens if `ragIngest` targets that same workspace name again?"
+      - text: 'Every namespace in the Corestore.'
+        correct: false
+        feedback: 'The method takes a single name.'
+  - id: again
+    text: 'You pass that name to `createNamespace` afterwards. What do you get?'
     answers:
-      - text: "It starts fresh, since the workspace and its on-disk data are gone."
+      - text: 'The old documents, restored.'
+        correct: false
+        feedback: 'Dropping is permanent unless you exported first.'
+      - text: 'An error saying the name is taken.'
+        correct: false
+        feedback: 'Think about what the drop removed.'
+      - text: 'An empty namespace.'
         correct: true
-      - text: "It restores the deleted documents from a backup."
+  - id: missing
+    text: 'What happens if you drop a namespace that does not exist?'
+    answers:
+      - text: 'It fails with `NAMESPACE_NOT_FOUND`.'
+        correct: true
+      - text: 'It returns zero counts.'
         correct: false
-        feedback: "Think about whether `ragCloseWorkspace` with `deleteOnClose` keeps any copy of the data afterward."
-      - text: "It fails, because the name is now permanently reserved."
+        feedback: 'Re-read the last paragraph.'
+      - text: 'It creates the namespace first, then drops it.'
         correct: false
-        feedback: "Check what the concept paragraph says the next `ragIngest` against that name does."
+        feedback: 'Which method creates namespaces?'
 ---
 
-The list-and-close lesson closed the in-memory handle for a workspace without touching the data. This one drops the workspace and its on-disk files in one step.
+In this lesson, we're going to remove a whole collection, documents included, in a single step. That suits temporary data, such as an upload the user has finished with.
 
-`ragCloseWorkspace({ workspace, deleteOnClose: true })` releases the in-memory handle and removes the on-disk folder in a single pass. The flag alone turns `ragCloseWorkspace` from "close" into "delete":
-
-```ts
-await ragCloseWorkspace({ workspace, deleteOnClose: true });
-```
-
-The setup is the same as the other RAG lessons: a named workspace, an ingest to give it content, then the teardown. This is the right choice when you want to delete the workspace and start over:
+With `deleteDocuments()`, you would first need the id of every document in that upload. To remove them all, the library has a method called `dropNamespace()`. It takes just the name of the namespace and returns a count of what it removed. We log that count:
 
 ```ts
-const workspace = "delete-workspace-demo";
-const samples = [
-  "A temporary workspace holds documents we want to remove in one go.",
-];
-
-const modelId = await loadModel({ modelSrc: GTE_LARGE_FP16 });
-await ragIngest({ modelId, workspace, documents: samples, chunk: false });
-console.log(`▸ Created workspace '${workspace}' with ${samples.length} document`);
-
-await ragCloseWorkspace({ workspace, deleteOnClose: true });
-console.log(`▸ Deleted workspace '${workspace}' and its on-disk files`);
-
-await unloadModel({ modelId });
+const dropped = await rag.dropNamespace({ name: namespace });
+console.log(`▸ Deleted namespace '${dropped.name}' with ${dropped.documentCount} document`);
 ```
 
-Once `ragCloseWorkspace` resolves, the workspace is gone. The next `ragIngest` against the same name starts fresh; the next `ragSearch` returns "workspace not found" instead of empty results.
+To confirm nothing is left over, let's count the namespaces:
 
-> Note: `deleteOnClose: true` is the destructive flag. Without it, `ragCloseWorkspace` only releases the in-memory handle; the on-disk data stays intact.
+```ts
+console.log(`▸ Namespaces left: ${(await rag.listNamespaces()).length}`);
+```
+
+A count of zero means the name is free again, and `createNamespace()` would start it empty.
+
+> Note: a drop is permanent unless you saved a copy with `rag.exportNamespace()`. Dropping that name a second time fails with `NAMESPACE_NOT_FOUND`.

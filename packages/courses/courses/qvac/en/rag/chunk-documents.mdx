@@ -1,79 +1,83 @@
 ---
-title: "Chunk documents for RAG"
-sourceExample: "packages/sdk/examples/rag/rag-hyperdb/workspaces.ts"
+title: 'Chunk documents for RAG'
+sourceExample: "packages/rag/examples/quickstart.ts"
 platforms: ['node']
 tests:
-  - id: sets-chunk-true
-    description: 'Sets chunk: true for long documents'
-    pattern: "ragIngest\\s*\\(\\s*\\{[\\s\\S]*?chunk\\s*:\\s*true"
-  - id: passes-chunk-opts
-    description: 'Passes chunkOpts with size and overlap'
-    pattern: "chunkOpts\\s*:\\s*\\{[^}]*chunkSize"
-  - id: logs-chunk-count
-    description: Logs how many chunks came back
-    pattern: "console\\.log\\s*\\([^)]*processed\\.length|console\\.log\\s*\\([^)]*chunks"
+  - id: sets-chunking
+    description: 'Passes chunkSize and chunkOverlap to createRag'
+    pattern: 'createRag\s*\(\s*\{[\s\S]*?chunking\s*:\s*\{[^}]*chunkSize[^}]*chunkOverlap'
+  - id: ingests-documents
+    description: 'Calls ingest() with the documents'
+    pattern: '\.ingest\s*\(\s*\{[\s\S]*?documents'
+  - id: counts-chunks
+    description: 'Adds up chunkCount across the documents'
+    pattern: 'chunkCount'
 hints:
-  - "Set chunk: true when your documents are longer than a few hundred words. The SDK splits them before embedding."
-  - "chunkOpts.chunkSize is the target size per chunk in tokens. chunkOverlap is how much neighboring chunks share, keeps context that crosses a boundary."
-  - "result.processed.length is the chunk count, not the document count. One long doc becomes many chunks."
+  - 'chunking is an option of createRag, next to corestore and embeddings.'
+  - 'chunkSize and chunkOverlap count tokens.'
+  - 'Each entry in result.documents has a chunkCount. Add them up with reduce().'
 expectedOutput:
-  - "Created 12 chunks from 3 documents"
+  - 'Created 5 chunks from 3 documents'
 questions:
-  - id: why-long-docs-need-chunking
-    text: "What limits how much text a single `embed()` call can take?"
+  - id: where-chunking
+    text: 'Where do you set the chunk size?'
     answers:
-      - text: "`ragIngest` refuses any document longer than 200 words."
+      - text: 'On each `search`.'
         correct: false
-        feedback: "Check what `chunkSize` configures, compared to what limits a single embed call."
-      - text: "The embedding model has a fixed context, far shorter than the article, so the text has to be split first."
+        feedback: 'ingest() makes the chunks, not search().'
+      - text: 'On `createRag`, in the `chunking` option.'
         correct: true
-      - text: "Long documents produce a longer embedding array than short ones do."
+      - text: 'On `loadModel`, together with the model.'
         correct: false
-        feedback: "Recall what stays fixed in an embedding vector regardless of input length."
-  - id: what-chunkoverlap-does
-    text: "Which `chunkOpts` field keeps context at a chunk boundary from being lost?"
+        feedback: 'Splitting is done by the library that stores the text.'
+  - id: overlap
+    text: 'What is `chunkOverlap` for?'
     answers:
-      - text: "`chunkOverlap`"
+      - text: 'It sets how many chunks a document may have.'
+        correct: false
+        feedback: 'Check what the number is measured in.'
+      - text: 'It removes repeated sentences before embedding.'
+        correct: false
+        feedback: 'Overlap adds shared text. It does not remove any.'
+      - text: 'It repeats some text between neighbouring chunks, which keeps context around a cut.'
         correct: true
-      - text: "`chunkSize`"
-        correct: false
-        feedback: "Check which option targets chunk size versus which one shares context at the boundary."
-      - text: "Neither; that behavior isn't configurable and always happens automatically."
-        correct: false
-        feedback: "Re-read whether `chunkOpts` exposes a field for this, or whether it's fixed."
-  - id: what-chunked-result-represents
-    text: "After chunking, what does a search result represent that it didn't before?"
+  - id: search-after-chunking
+    text: 'After chunking, what does one search result hold?'
     answers:
-      - text: "The full original document, exactly as it did before chunking was enabled."
-        correct: false
-        feedback: "Check what processed contains after a chunked ingest, compared to a whole-document one."
-      - text: "The specific passage that matched, rather than the whole document."
+      - text: 'The passage that matched, with the id of its document.'
         correct: true
-      - text: "A summary generated from the matching chunk."
+      - text: 'The whole document that the passage came from.'
         correct: false
-        feedback: "Think about whether `chunk: true` generates anything new, or just returns the chunk as stored."
+        feedback: 'A result contains one chunk. Which field holds its text?'
+      - text: 'A summary of the matching document.'
+        correct: false
+        feedback: 'A search only returns text that was stored.'
 ---
 
-Now that we know how to ingest and search, let's handle longer documents.
+So far, our documents have been short, and one vector was enough to describe any of them. A long article covers several subjects, which a single embedding would mix together. A search that finds it also returns the whole text, even when you only need one paragraph.
 
-A 1024-token embedding model can't take a 5000-word article as a single input. `chunk: true` tells `ragIngest` to split documents before embedding. The search results we saw before were whole documents. Chunked search returns the *passage* that matched, which is what we want for question-answering.
-
-The default strategy is `paragraph`: the SDK splits on blank lines, then groups paragraphs to roughly hit `chunkSize` tokens. `chunkOverlap` keeps a few tokens of shared context at every boundary so a sentence that straddles two chunks isn't lost. Enable it with `chunk: true` and tune the split with `chunkOpts`:
+To get that paragraph alone, you split the article into passages and embed them separately, which is called chunking. `@qvac/rag` does that during `ingest()`, and the `chunking` option of `createRag()` controls how. Inside that option, `chunkSize` is the length to aim for, while `chunkOverlap` is the text a passage repeats from the one before it. Both count tokens. The default size is 256 tokens, big enough to keep our paragraphs whole, which is why we set much smaller limits:
 
 ```ts
-const result = await ragIngest({
-  modelId,
-  workspace: "tech",
-  documents: samples,
-  chunk: true,
-  chunkOpts: {
-    chunkSize: 200,
-    chunkOverlap: 20,
-  },
+const rag = createRag({
+  corestore,
+  embeddings,
+  chunking: { chunkSize: 50, chunkOverlap: 10 },
 });
-console.log(`Created ${result.processed.length} chunks from ${samples.length} documents`);
 ```
 
-Each entry in `processed` is now one chunk.
+With those limits set, ingesting works as usual. Its result reports a `chunkCount` per document, and adding the counts up shows how far the text was split:
 
-> Note: `chunkSize` is in tokens, not characters. A typical English word is roughly 1.3 tokens, so `chunkSize: 200` produces chunks of about 150 words.
+```ts
+const result = await rag.ingest({
+  namespace: "tech",
+  documents: samples.map((text, i) => ({ id: `doc-${i + 1}`, text })),
+});
+
+const chunks = result.documents.reduce((sum, doc) => sum + doc.chunkCount, 0);
+console.log(`Created ${chunks} chunks from ${samples.length} documents`);
+```
+
+For our 3 documents, that total is 5. A search now returns one of those passages, with a `documentId` that identifies its article.
+
+> Note: smaller chunks match a question more precisely but include less context. To apply new `chunking` values to a stored document, ingest it again.
