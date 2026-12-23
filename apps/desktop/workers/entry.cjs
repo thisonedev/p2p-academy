@@ -87,6 +87,7 @@ respond(CMD.INIT, async (args) => {
     bootstrap: args.bootstrap ?? null,
     execPath: args.execPath ?? null,
     bareRuntimeBinPath: args.bareRuntimeBinPath ?? null,
+    sdkBareBinPath: args.sdkBareBinPath ?? null,
     secretScheme: args.secretScheme ?? null,
     attestation: args.attestation ?? null,
     revokedDevices: args.revokedDevices ?? null,

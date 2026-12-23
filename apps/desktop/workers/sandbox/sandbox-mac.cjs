@@ -313,8 +313,8 @@ function allowRules(cap, { warnings = [], command = process.execPath, runtime = 
   execPaths.add('/bin/bash');
   execPaths.add('/bin/zsh');
   execPaths.add('/usr/bin/env');
-  // QVAC node-rpc-client spawns bare-runtime; must be on process-exec or
-  // bare-runtime's access(X_OK)/chmod path fails with EPERM under seatbelt.
+  // @qvac/sdk spawns Bare as its worker; the binary must be on process-exec or
+  // the access(X_OK)/chmod path fails with EPERM under seatbelt.
   for (const p of macOv.extraExecPaths ?? []) {
     if (p) execPaths.add(p);
   }
@@ -382,7 +382,7 @@ function allowRules(cap, { warnings = [], command = process.execPath, runtime = 
   // brittle (missing entries abort Node in GetOSInformation).
   rules.push('(allow sysctl-read)');
 
-  // bare-runtime worker child of the QVAC SDK.
+  // Bare worker child of the QVAC SDK.
   rules.push('(allow process-fork)');
 
   // The SDK stops its bare worker with a signal. Any wider target lets a run

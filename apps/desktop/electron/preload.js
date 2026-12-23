@@ -122,8 +122,6 @@ const academy = {
   },
   translate: (text, language) => invoke('academy:translate', { text, language }),
   ragSearch: (documents, query, topK) => invoke('academy:rag-search', { documents, query, topK }),
-  ragIndexBackend: () => invoke('academy:rag:index-backend'),
-  setRagIndexBackend: (backend) => invoke('academy:rag:set-index-backend', backend),
   ocr: (image) => invoke('academy:ocr', { image }),
   classifyImage: (image) => invoke('academy:classify-image', { image }),
   textToSpeech: (text) => invoke('academy:text-to-speech', { text }),

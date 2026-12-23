@@ -55,8 +55,6 @@ const IPC_CHANNELS = Object.freeze({
   'academy:playground-credentials:delete': 'playgroundCredentialNameSchema',
   'academy:translate': 'academyTranslateSchema',
   'academy:rag-search': 'academyRagSearchSchema',
-  'academy:rag:index-backend': null,
-  'academy:rag:set-index-backend': 'ragIndexBackendSchema',
   'academy:ocr': 'academyImageInputSchema',
   'academy:classify-image': 'academyImageInputSchema',
   'academy:text-to-speech': 'academyTextToSpeechSchema',

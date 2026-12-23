@@ -57,6 +57,7 @@ const SCHEMAS = {
     bootstrap: optional(arrayOf(isAny)),
     execPath: optional(isString),
     bareRuntimeBinPath: optional(isString),
+    sdkBareBinPath: optional(isString),
     secretScheme: optional(isString),
     attestation: nested(attestation),
     revokedDevices: optional(arrayOf(isString)),

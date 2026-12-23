@@ -207,37 +207,17 @@ try {
 const pearStore = cmd.flags.storage;
 if (pearStore) app.setPath('userData', pearStore);
 
-// Point @qvac/sdk at a config this app controls, before anything requires it,
-// so the playground's RAG search (rag.cjs) picks up the chosen index backend.
-// The RPC worker reads this file once, on its first spawn, so a change here
-// only takes effect after the app restarts.
-const RAG_INDEX_BACKENDS = ['hyperdb', 'turbovec'];
-const DEFAULT_RAG_INDEX_BACKEND = 'turbovec';
-const ragConfigPath = path.join(app.getPath('userData'), 'qvac.config.json');
+// Point @qvac/sdk at a config this app controls, before anything requires it.
+// The worker reads this file once, on its first spawn. Rewritten on each start,
+// so a key an older version wrote cannot fail the SDK's config check.
+const qvacConfigPath = path.join(app.getPath('userData'), 'qvac.config.json');
 
 // Covers the SDK's own HTTP downloads too, for models model-sideload.cjs's
 // shortcut doesn't fetch itself.
 const DOWNLOAD_SECURITY_CONFIG = { requireHttpChecksum: true, requireSecureTransport: true };
 
-function readRagIndexBackend() {
-  try {
-    const parsed = JSON.parse(fsSync().readFileSync(ragConfigPath, 'utf8'));
-    return parsed.ragTurbovec ? 'turbovec' : 'hyperdb';
-  } catch {
-    return DEFAULT_RAG_INDEX_BACKEND;
-  }
-}
-
-function writeRagIndexBackend(backend) {
-  if (!RAG_INDEX_BACKENDS.includes(backend)) throw new Error(`Unknown RAG index backend: ${backend}`);
-  fsSync().writeFileSync(
-    ragConfigPath,
-    JSON.stringify({ ragTurbovec: backend === 'turbovec', ...DOWNLOAD_SECURITY_CONFIG }, null, 2),
-  );
-}
-
-if (!fsSync().existsSync(ragConfigPath)) writeRagIndexBackend(DEFAULT_RAG_INDEX_BACKEND);
-if (!process.env.QVAC_CONFIG_PATH) process.env.QVAC_CONFIG_PATH = ragConfigPath;
+fsSync().writeFileSync(qvacConfigPath, JSON.stringify(DOWNLOAD_SECURITY_CONFIG, null, 2));
+if (!process.env.QVAC_CONFIG_PATH) process.env.QVAC_CONFIG_PATH = qvacConfigPath;
 
 // Read once at startup: a running app keeps the code it started with.
 const appInfo = { ...pkg, commit: gitCommit(path.resolve(__dirname, '..', '..', '..')) };
@@ -807,11 +787,6 @@ handle('academy:playground-credentials:delete', async (name) => playgroundCreden
 
 handle('academy:translate', async ({ text, language }) => translate.translateText(text, language));
 handle('academy:rag-search', async ({ documents, query, topK }) => rag.searchDocuments(documents, query, topK));
-handle('academy:rag:index-backend', async () => readRagIndexBackend());
-handle('academy:rag:set-index-backend', async (backend) => {
-  writeRagIndexBackend(backend);
-  return backend;
-});
 handle('academy:ocr', async ({ image }) => ocr.readTextFromImage(image));
 handle('academy:classify-image', async ({ image }) => classify.classifyImage(image));
 handle('academy:text-to-speech', async ({ text }) => tts.speak(text));

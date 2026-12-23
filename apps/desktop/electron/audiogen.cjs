@@ -22,7 +22,7 @@ const lazy = createLazyModel({
       lmModelSrc: sdk.AUDIOGEN_ACESTEP_5HZ_LM_0_6B_Q8_0,
       ditModelSrc: sdk.AUDIOGEN_ACESTEP_V15_TURBO_Q4_K_M,
       vaeModelSrc: sdk.AUDIOGEN_VAE_BF16,
-      useGPU: true,
+      useGpu: true,
       inferenceSteps: 8,
     },
   }),

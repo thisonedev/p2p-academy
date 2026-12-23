@@ -824,17 +824,15 @@ async function rankByMemoryFit(chat) {
   let assessed;
   try {
     assessed = await sdk.assessModelFit({
-      models: candidates.map((c) => ({ modelSrc: c.model, modelConfig: { ctx_size: MODEL_CTX_SIZE } })),
-      execution: 'sequential',
-      policy: 'interactive-v1',
+      models: candidates.map((c) => ({ modelSrc: c.model, modelConfig: { ctxSize: MODEL_CTX_SIZE } })),
     });
   } catch {
     return { pick: null, ranked: chat, reason: 'no-hardware-info' };
   }
 
-  const verdictOrder = { 'likely-fits': 0, unknown: 1, 'likely-too-large': 2 };
+  const verdictOrder = { fits: 0, unknown: 1, 'does-not-fit': 2 };
   const rankedCandidates = candidates
-    .map((c, i) => ({ entry: c.entry, verdict: assessed.models[i]?.verdict ?? 'unknown' }))
+    .map((c, i) => ({ entry: c.entry, verdict: assessed.models[i]?.status ?? 'unknown' }))
     .sort((a, b) => verdictOrder[a.verdict] - verdictOrder[b.verdict]);
 
   const assessedNames = new Set(candidates.map((c) => c.entry.name));
@@ -842,7 +840,7 @@ async function rankByMemoryFit(chat) {
     .map(({ entry }) => entry)
     .concat(chat.filter((entry) => !assessedNames.has(entry.name)));
 
-  const firstFit = rankedCandidates.find((r) => r.verdict === 'likely-fits');
+  const firstFit = rankedCandidates.find((r) => r.verdict === 'fits');
   return { pick: firstFit ? firstFit.entry.name : null, ranked, reason: 'hardware-fits-best' };
 }
 

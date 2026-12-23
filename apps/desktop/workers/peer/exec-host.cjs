@@ -251,6 +251,7 @@ function previewCode(code) {
  * @param {(discoveryKeyHex: string) => boolean} [ctx.getAskEveryRun]
  * @param {() => string} ctx.getExecPath
  * @param {() => string | null} ctx.getBareRuntimeBinPath
+ * @param {() => string | null} ctx.getSdkBareBinPath
  * @param {() => string | null} [ctx.getUserData]
  * @param {() => string | null} [ctx.getSecretScheme]
  * @param {(discoveryKeyHex: string) => string | null} [ctx.getRevokedDeviceKey]
@@ -269,6 +270,7 @@ function createExecHost(ctx) {
     getAskEveryRun = () => false,
     getExecPath,
     getBareRuntimeBinPath,
+    getSdkBareBinPath,
     getUserData = () => null,
     getSecretScheme = () => null,
     getRevokedDeviceKey = () => null,
@@ -1280,8 +1282,12 @@ function createExecHost(ctx) {
     }
 
     // The chmod happens host-side: the child cannot write under node_modules.
-    // The SDK spawns bare as its own worker, so it is prepared either way.
+    // The SDK spawns its own Bare as a worker, so both are prepared either way.
     const bareRuntimeBinPath = getBareRuntimeBinPath();
+    // Left null when the host passed none, so the sandbox resolves it itself
+    // rather than getting the bare-runtime binary in its place.
+    const sdkBarePath = getSdkBareBinPath();
+    const sdkBareBinPath = sdkBarePath ? ensureBareExecutable(sdkBarePath) : null;
     precreateOutputDirs(code, childCwd);
     run.outputsBefore = snapshotOutputs(childCwd);
     const bareBin = ensureBareExecutable(bareRuntimeBinPath);
@@ -1308,6 +1314,7 @@ function createExecHost(ctx) {
         {
           cwd: childCwd,
           bareRuntimeBinPath,
+          sdkBareBinPath,
           grants,
           runDir: run.fileDir,
           runtime,

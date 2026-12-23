@@ -3,8 +3,7 @@
 'use strict';
 
 /**
- * `unknown` (uncalibrated platform, unsupported engine, missing catalog
- * metadata) is treated as "can't say" and never blocks a load. A failed or
+ * `unknown` (unsupported engine, missing catalog metadata) is treated as "can't say" and never blocks a load. A failed or
  * unavailable assessment degrades the same way, not as a block.
  * @param {{ modelSrc: unknown, modelConfig?: object }[]} candidates
  * @param {(input: object) => Promise<object>} [assessModelFitFn] override for tests
@@ -25,17 +24,20 @@ async function checkMemoryFit(candidates, assessModelFitFn) {
 
   let result;
   try {
-    result = await assess({ models: candidates, execution: 'sequential', policy: 'interactive-v1' });
+    result = await assess({ models: candidates });
   } catch {
     return { ok: true };
   }
 
-  const tooLarge = result?.models?.find((m) => m.verdict === 'likely-too-large');
-  if (!tooLarge) return { ok: true };
+  // Results carry no names; they come back in candidate order.
+  const index = result?.models?.findIndex((m) => m.status === 'does-not-fit') ?? -1;
+  if (index < 0) return { ok: true };
+  const name = /** @type {any} */ (candidates[index]?.modelSrc)?.name ?? 'This model';
+  const { reason } = result.models[index];
   return {
     ok: false,
-    name: tooLarge.name,
-    message: `${tooLarge.name} is unlikely to fit in memory: ${tooLarge.reasons.join('; ')}`,
+    name,
+    message: `${name} is unlikely to fit in memory${reason ? `: ${reason}` : ''}`,
   };
 }
 

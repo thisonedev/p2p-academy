@@ -58,13 +58,13 @@ function killPid(pid, signal) {
 }
 
 /**
- * Every running process as a `pid command-line` line. Async so both backends
+ * Every running process as a `pid parent-pid command-line` line. Async so both backends
  * share one contract; the Windows side pays for it, this one barely notices.
  * @returns {Promise<string[]>}
  */
 async function listProcesses() {
   try {
-    const { stdout } = await execFileAsync('ps', ['-eo', 'pid,args'], { encoding: 'utf8' });
+    const { stdout } = await execFileAsync('ps', ['-eo', 'pid,ppid,args'], { encoding: 'utf8' });
     return stdout.split('\n');
   } catch {
     return [];

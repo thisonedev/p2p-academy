@@ -252,12 +252,6 @@
     "academy:rag-search": {
       "payload": "#/$defs/academyRagSearchSchema"
     },
-    "academy:rag:index-backend": {
-      "payload": null
-    },
-    "academy:rag:set-index-backend": {
-      "payload": "#/$defs/ragIndexBackendSchema"
-    },
     "academy:read-saved": {
       "payload": "#/$defs/academyRevealPathSchema"
     },
@@ -1419,13 +1413,6 @@
       "required": [
         "name",
         "value"
-      ]
-    },
-    "ragIndexBackendSchema": {
-      "type": "string",
-      "enum": [
-        "hyperdb",
-        "turbovec"
       ]
     },
     "stateKeySchema": {

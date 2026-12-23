@@ -1,10 +1,8 @@
 'use strict';
 
-// Real chunk + embed + vector search via ragIngest/ragSearch, not the
-// whole-document prompt-stuffing Ask about a document uses. Each call
-// gets its own ephemeral workspace, closed and deleted after.
+// Chunks the documents, embeds them and ranks the chunks against the query.
+// Vectors live in memory for the one call.
 
-const crypto = require('node:crypto');
 const { ensureModels, checkDiskSpace } = require('../shared/model-fetch.cjs');
 const { checkMemoryFit } = require('../shared/model-memory-fit.cjs');
 
@@ -13,6 +11,7 @@ const { IDLE_UNLOAD_MS } = require('./model-idle.cjs');
 // Generous margin under the embedder's 512-token window (roughly 4 chars/token
 // for English), sized in characters so it doesn't depend on any tokenizer.
 const MAX_CHUNK_CHARS = 1200;
+const EMBED_BATCH = 32;
 
 function splitIntoSentences(text) {
   return text
@@ -21,8 +20,8 @@ function splitIntoSentences(text) {
     .filter(Boolean);
 }
 
-// The SDK's own chunker counts chunkSize in splitStrategy units, not
-// characters, which let one chunk run to 25000+ tokens on a real document.
+// Sized in characters: a chunker that counts words or sentences let one chunk
+// run to 25000+ tokens on a real document.
 function chunkDocument(text) {
   const chunks = [];
   let current = '';
@@ -93,7 +92,7 @@ async function ensureEmbedModel() {
   const spaceCheck = await checkDiskSpace([EMBED_PRESET_KEY]);
   if (!spaceCheck.ok) throw new Error(spaceCheck.message);
   // 512: the embedder's real context window, same figure MAX_CHUNK_CHARS is margined under.
-  const memoryCheck = await checkMemoryFit([{ modelSrc, modelConfig: { ctx_size: 512 } }]);
+  const memoryCheck = await checkMemoryFit([{ modelSrc, modelConfig: { ctxSize: 512 } }]);
   if (!memoryCheck.ok) throw new Error(memoryCheck.message);
   await ensureModels([EMBED_PRESET_KEY], {}).catch(() => {});
   const { withFallbackSrc } = require('./models.cjs');
@@ -103,30 +102,39 @@ async function ensureEmbedModel() {
   return modelId;
 }
 
-/** Ingests `documents` into a throwaway workspace, searches `query` against
- *  them, then deletes the workspace. Returns SDK SearchResult[] (id, content, score). */
+function cosine(a, b) {
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  return normA && normB ? dot / Math.sqrt(normA * normB) : 0;
+}
+
+/** Embeds the chunks of `documents` and `query`, and returns the `topK` closest
+ *  chunks as `{ id, content, score }`, best first. */
 async function searchDocuments(documents, query, topK) {
   const sdk = require('@qvac/sdk');
-  if (typeof sdk.ragIngest !== 'function' || typeof sdk.ragSearch !== 'function') {
-    throw new Error('@qvac/sdk does not export ragIngest/ragSearch in this build');
+  if (typeof sdk.embedBatch !== 'function') {
+    throw new Error('@qvac/sdk does not export embedBatch in this build');
   }
+  const chunks = documents.flatMap(chunkDocument);
+  if (chunks.length === 0) return [];
   const modelId = await ensureEmbedModel();
-  const workspace = `playground-${crypto.randomUUID()}`;
-  try {
-    await sdk.ragIngest({
-      modelId,
-      documents: documents.flatMap(chunkDocument),
-      workspace,
-      chunk: false,
-    });
-    return await sdk.ragSearch({ modelId, query, topK: topK || 5, workspace });
-  } finally {
-    if (typeof sdk.ragCloseWorkspace === 'function') {
-      await sdk.ragCloseWorkspace({ workspace, deleteOnClose: true }).catch((err) => {
-        console.warn('[rag] workspace cleanup failed', err && err.message);
-      });
-    }
+  const texts = [query, ...chunks];
+  const vectors = [];
+  for (let i = 0; i < texts.length; i += EMBED_BATCH) {
+    const { embedding } = await sdk.embedBatch({ modelId, inputs: texts.slice(i, i + EMBED_BATCH) });
+    vectors.push(...embedding);
   }
+  const [queryVector, ...chunkVectors] = vectors;
+  return chunks
+    .map((content, i) => ({ id: String(i), content, score: cosine(queryVector, chunkVectors[i]) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, topK || 5);
 }
 
 module.exports = { searchDocuments, unloadEmbedModel };

@@ -101,6 +101,7 @@ let identity = null;
 // worker has neither process.execPath nor createRequire to find them with.
 let execPath = null;
 let bareRuntimeBinPath = null;
+let sdkBareBinPath = null;
 let userData = null;
 // How main seals the identity record at rest. Null until init() reports one.
 let secretScheme = null;
@@ -166,6 +167,7 @@ const execHost = createExecHost({
   getAskEveryRun: (discoveryKeyHex) => peers.get(discoveryKeyHex)?.askEveryRun === true,
   getExecPath: () => execPath,
   getBareRuntimeBinPath: () => bareRuntimeBinPath,
+  getSdkBareBinPath: () => sdkBareBinPath,
   // Override needed because the default path disagrees with reality when the
   // app was launched with `--storage`, and the capability deny list names this path.
   getUserData: () => userData,
@@ -210,6 +212,7 @@ async function initOnce({
   deviceIdentity = null,
   execPath: execPathOpt = null,
   bareRuntimeBinPath: bareRuntimeBinPathOpt = null,
+  sdkBareBinPath: sdkBareBinPathOpt = null,
   secretScheme: secretSchemeOpt = null,
   attestation = null,
   revokedDevices: revokedOpt = null,
@@ -221,6 +224,7 @@ async function initOnce({
 }) {
   if (execPathOpt) execPath = execPathOpt;
   if (bareRuntimeBinPathOpt) bareRuntimeBinPath = bareRuntimeBinPathOpt;
+  if (sdkBareBinPathOpt) sdkBareBinPath = sdkBareBinPathOpt;
   if (secretSchemeOpt) secretScheme = secretSchemeOpt;
   if (typeof userDataOpt === 'string' && userDataOpt) userData = userDataOpt;
   if (typeof runSecurityScanOpt === 'function') runSecurityScanImpl = runSecurityScanOpt;

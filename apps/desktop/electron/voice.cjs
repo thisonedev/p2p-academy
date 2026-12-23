@@ -22,12 +22,12 @@ const lazy = createLazyModel({
     // speaker paused long enough to commit a segment.
     modelConfig: {
       vadModelSrc: sdk.VAD_SILERO_5_1_2,
-      audio_format: 'f32le',
+      audioFormat: 'f32le',
       language: 'en',
       // Defaults commit a segment too eagerly for a multi-sentence turn;
-      // min_silence_duration_ms is the one that matters, per the SDK's own
+      // minSilenceDurationMs is the one that matters, per the SDK's own
       // voice-assistant tuning guidance for this exact loop.
-      vad_params: { threshold: 0.6, min_speech_duration_ms: 300, min_silence_duration_ms: 700, max_speech_duration_s: 15.0, speech_pad_ms: 200 },
+      vadParams: { threshold: 0.6, minSpeechDurationMs: 300, minSilenceDurationMs: 700, maxSpeechDurationS: 15.0, speechPadMs: 200 },
     },
   }),
 });

@@ -157,13 +157,13 @@ test('sandbox-enforcement - a comment mentioning @qvac/sdk does not weaken the s
   t.not(entry?.sandboxMode, 'qvac-env-only', 'a comment did not unlock env-only mode');
 });
 
-// The QVAC SDK spawns bare-runtime as a nested child; this must work under the kernel sandbox without falling back to env-only mode.
+// The QVAC SDK spawns a nested Bare child; this must work under the kernel sandbox without falling back to env-only mode.
 test('sandbox-enforcement - QVAC SDK can spawn a nested bare runtime while confined', { skip }, async (t) => {
   const { host, guest, discoveryKey } = await pairForExec(t, 'sbint-qvac');
   const before = host.getAudit().length;
 
   const qvacSdkPath = require.resolve('@qvac/sdk');
-  const bareSpawnPath = createRequire(qvacSdkPath).resolve('bare-runtime/spawn');
+  const sidecarPath = createRequire(qvacSdkPath).resolve('bare-sidecar');
 
   const result = await runExec(
     guest,
@@ -178,18 +178,21 @@ test('sandbox-enforcement - QVAC SDK can spawn a nested bare runtime while confi
         'import os from "node:os";',
         'import path from "node:path";',
         `import { close } from ${JSON.stringify(qvacSdkPath)};`,
-        `import spawn from ${JSON.stringify(bareSpawnPath)};`,
+        `import Sidecar from ${JSON.stringify(sidecarPath)};`,
         `process.stdout.write("qvac-hello\\n");`,
         // The sandbox only grants read/write inside its own run dir; write the
         // nested child there rather than a host tmp dir the sandbox never sees.
         `const childPath = path.join(os.tmpdir(), "child.mjs");`,
         `fs.writeFileSync(childPath, "console.log(\\"bare-child-ok\\")\\n");`,
-        `const p = spawn("bare", { args: [childPath], stdio: ["ignore", "pipe", "pipe"] });`,
+        `const p = new Sidecar(childPath, { stdio: ["ignore", "pipe", "pipe"] });`,
         `await new Promise((resolve, reject) => {`,
         `  let out = "";`,
         `  p.stdout.on("data", (d) => { out += d; });`,
         `  p.stderr.on("data", (d) => process.stderr.write(d));`,
         `  p.on("error", reject);`,
+        // The child stays up until the parent closes the IPC connection.
+        `  p.resume();`,
+        `  p.end();`,
         `  p.on("exit", (code) => {`,
         `    process.stdout.write("bare-spawn-exit " + code + " out=" + out.trim() + "\\n");`,
         `    if (code === 0 && out.includes("bare-child-ok")) resolve();`,

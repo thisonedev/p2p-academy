@@ -37,7 +37,9 @@
         "bare-crypto",
         "bare-events",
         "bare-tcp",
-        "bare-stream"
+        "bare-stream",
+        // shared/bare-bin.cjs looks its binary up by a platform package name.
+        "bare-runtime"
       ]
     },
     "apps/cli": {
