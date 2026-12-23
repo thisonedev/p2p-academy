@@ -16,27 +16,27 @@ tests:
     description: 'Loops over results and logs label and confidence'
     pattern: "for\\s*\\(\\s*const\\s+(?:\\{|\\w+\\s+of\\s+)results|results\\.forEach|for\\s*\\(\\s*const\\s*\\{[^}]*\\}\\s*of\\s+results"
 hints:
-  - "loadModel({ modelType: 'ggml-classification' }) with no modelSrc. The model is bundled inside @qvac/classification-ggml."
+  - "loadModel({ modelSrc: MOBILENETV3_3CLASS_V3_FP16, modelType: 'ggml-classification' }) fetches the classifier from the model registry."
   - "Read the image as a Buffer with fs.readFileSync(path). classify({ modelId, image }) returns an array of { label, confidence } sorted by score."
 expectedOutput:
   - "Classification results:"
-  - "  food: 87.4%"
-  - "  report: 11.2%"
-  - "  other: 1.4%"
+  - "  report: 78.2%"
+  - "  other: 19.4%"
+  - "  food: 2.4%"
 questions:
-  - id: why-no-modelsrc
-    text: "Why does `loadModel` need no `modelSrc` for the classification model?"
+  - id: where-the-classifier-comes-from
+    text: "Where do the weights of the classification model come from?"
     answers:
-      - text: "The classification model doesn't need to be loaded at all before use."
+      - text: "`classify()` doesn't use any weights."
         correct: false
-        feedback: "Re-read whether `loadModel` is still called, just without `modelSrc`."
-      - text: "The model is bundled inside the `@qvac/classification-ggml` addon; other models are the ones downloaded from the registry."
+        feedback: "Re-read the `loadModel` call before `classify`."
+      - text: "The model registry, through the constant passed as `modelSrc`."
         correct: true
-      - text: "`modelSrc` is optional for every model; classification isn't a special case."
+      - text: "A file you train before the first run."
         correct: false
-        feedback: "Check whether other lessons' `loadModel` calls also omit `modelSrc`, or whether this is specific to classification."
+        feedback: "Check what the constant in `modelSrc` refers to."
   - id: why-model-intentionally-small
-    text: "What lets the bundled MobileNetV3-Small classifier run in tens of milliseconds on a single CPU core?"
+    text: "What lets the MobileNetV3-Small classifier run in tens of milliseconds on a single CPU core?"
     answers:
       - text: "Because larger classifiers aren't compatible with the ggml-classification `modelType`."
         correct: false
@@ -50,13 +50,18 @@ questions:
 
 We're going to add one more image-based capability, separate from generation.
 
-Image classification takes an image and returns one or more category labels with confidence scores. The SDK includes a small bundled MobileNetV3-Small model that produces three classes: `food`, `report`, `other`.
+Image classification takes an image and returns one or more category labels with confidence scores. For this, the model registry has a small MobileNetV3-Small model, which sorts an image into three classes: `food`, `report`, `other`.
 
-The flow is similar to the other capabilities: load the model, run the function, unload the model. The classification model is bundled in the addon, so `loadModel` takes no `modelSrc`:
+The flow is similar to the other capabilities: load the model, run the function, unload the model. To set up that classifier, we pass its registry constant as `modelSrc`:
 
 ```ts
-const modelId = await loadModel({ modelType: "ggml-classification" });
+const modelId = await loadModel({
+  modelSrc: MOBILENETV3_3CLASS_V3_FP16,
+  modelType: "ggml-classification",
+});
 ```
+
+The `modelType: "ggml-classification"` value selects the addon that runs the model.
 
 Results are sorted by score descending, so `results[0]` is the model's top guess. The SDK returns a `confidence` score between 0 and 1, so multiplying by 100 will get you a percentage:
 
@@ -69,12 +74,10 @@ for (const { label, confidence } of results) {
 }
 ```
 
-Now that the results are printed, free the model as follows:
+Once we have the results, free the model as follows:
 
 ```ts
 await unloadModel({ modelId });
 ```
 
-The classification model is bundled inside the `@qvac/classification-ggml` addon, so `loadModel` needs no `modelSrc` and the registry download step other lessons use doesn't apply. The `modelType: "ggml-classification"` flag tells the SDK which addon to route through.
-
-> Note: the bundled MobileNetV3-Small model is small on purpose. It runs in tens of milliseconds on a single CPU core. If you need a bigger or domain-specific classifier, you'd bring your own GGUF and add it to a custom addon.
+> Note: the MobileNetV3-Small model is small on purpose. It runs in tens of milliseconds on a single CPU core. If you need a bigger or domain-specific classifier, you'd bring your own GGUF and add it to a custom addon.

@@ -5,7 +5,7 @@ import {
 } from "@qvac/sdk";
 
 async function main() {
-  // 1: pass both candidates to assessModelFit, then log the budget, each model's result, and the combined result
+  // 1: pass both candidates to assessModelFit, then log each memory pool, each model's status, and the combined verdict
 }
 
 main().catch(console.error);
