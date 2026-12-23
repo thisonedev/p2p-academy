@@ -1,0 +1,68 @@
+---
+title: "Estimate upscaler memory for different tile sizes"
+sourceExample: "packages/sdk/examples/advisory-model-fit.ts"
+platforms: ['node']
+tests:
+  - id: fit
+    description: "Calls assessModelFit()"
+    pattern: "assessModelFit"
+  - id: upscaler
+    description: "Includes the upscaler"
+    pattern: "upscaler\\s*:"
+  - id: tiles
+    description: "Varies tileSize"
+    pattern: "tileSize"
+hints:
+  - "Put the `upscaler` block inside the diffusion model's `modelConfig`."
+  - "Run `assessModelFit()` once per `tileSize`."
+expectedOutput:
+  - "▸ tile 128:"
+  - "▸ tile 512:"
+questions:
+  - id: what
+    text: "What does a smaller `tileSize` trade?"
+    answers:
+      - text: "Less memory for a smaller output."
+        correct: false
+        feedback: "Re-read the last paragraph."
+      - text: "More memory for sharper edges."
+        correct: false
+        feedback: "Look at which number grows with the tile."
+      - text: "Less memory, with more pieces to work through."
+        correct: true
+  - id: when
+    text: "What has to be loaded before the estimate?"
+    answers:
+      - text: "The diffusion model."
+        correct: false
+        feedback: "Check the opening paragraph."
+      - text: "Nothing."
+        correct: true
+      - text: "The ESRGAN weights into memory."
+        correct: false
+        feedback: "Think about when you choose the size."
+---
+
+In this lesson, we're going to check whether upscaling fits on this device before we load anything. We'll try two values of `tileSize`, since a larger one needs more memory.
+
+The SDK does this with a function called `assessModelFit()`.
+
+The estimate counts the upscaler when its block sits in the diffusion model's `modelConfig`. We run it once per size and convert the pool sizes with `toGib()` from our starting file:
+
+```ts
+for (const tileSize of [128, 512]) {
+  const result = await assessModelFit({
+    models: [{
+      modelSrc: SD_V2_1_1B_Q8_0,
+      modelConfig: {
+        prediction: "v",
+        upscaler: { type: "esrgan", modelSrc: REALESRGAN_X4PLUS_ANIME_6B, tileSize },
+      },
+    }],
+  });
+  const gib = toGib(result.pools);
+  console.log(`▸ tile ${tileSize}: ${result.verdict}, ${gib.toFixed(2)} GiB`);
+}
+```
+
+With a smaller tile, the upscaler needs less memory but has more pieces of the picture to work through. The verdict depends on the machine you run it on.

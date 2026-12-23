@@ -1,0 +1,76 @@
+---
+title: "Animate a still image with sound using LTX"
+sourceExample: "packages/sdk/examples/diffusion-img2vid-ltx.ts"
+platforms: ['node']
+requirementsKind: ['heavy-run', 'large-download']
+requirements:
+  - label: "Video or unified memory"
+    value: "20 GB or more"
+  - label: "Free disk space"
+    value: "30 GB"
+tests:
+  - id: init
+    description: "Passes initImage to video()"
+    pattern: "initImage"
+  - id: mode
+    description: "Runs video() in img2vid mode"
+    pattern: "mode\\s*:\\s*['\\\"]img2vid['\\\"]"
+hints:
+  - "Read the portrait into a `Uint8Array` with `fs.readFileSync()`."
+  - "Set `mode: 'img2vid'` and pass `initImage`."
+expectedOutput:
+  - "▸ step"
+  - "▸ Saved"
+questions:
+  - id: clip
+    text: "What reads the first frame in LTX?"
+    answers:
+      - text: "A CLIP vision model."
+        correct: false
+        feedback: "Re-read the opening paragraph."
+      - text: "Its video VAE."
+        correct: true
+      - text: "The audio VAE."
+        correct: false
+        feedback: "Think about which file handles pictures."
+  - id: delta
+    text: "What changes from text to video?"
+    answers:
+      - text: "A different set of model files."
+        correct: false
+        feedback: "Check what the opening says about the load."
+      - text: "The frame count rule."
+        correct: false
+        feedback: "Compare the sizes in both requests."
+      - text: "The mode and the image inputs."
+        correct: true
+---
+
+Now that we have LTX-2.3 generating clips from text, it's time to give it a portrait photo as the first frame. The model reads the picture through its video VAE, so it needs no separate CLIP vision model.
+
+Our starting file sets up LTX. What's new in the request is `initImage`, which takes that picture, and `strength`:
+
+```ts
+const initImage = new Uint8Array(fs.readFileSync("./examples/qvac/video-generation/input/portrait.png"));
+const { progressStream, outputs } = video({
+  modelId,
+  mode: "img2vid",
+  prompt: "the subject slowly turns and smiles, soft natural lighting",
+  initImage,
+  strength: 0.85,
+  width: 512,
+  height: 320,
+  videoFrames: 49,
+  fps: 24,
+  steps: 10,
+  cfgScale: 1,
+  seed: 42,
+  temporalTiling: true,
+});
+for await (const { step, totalSteps } of progressStream) console.log(`▸ step ${step}/${totalSteps}`);
+const [clip] = await outputs;
+fs.writeFileSync("output/video-generation/ltx-portrait.avi", clip!);
+console.log("▸ Saved ltx-portrait.avi");
+```
+
+To animate a picture, you need at least 20 GB of video or unified memory, just as you do to generate from text.

@@ -1,0 +1,84 @@
+---
+title: "Edit a cached message using KV cache checkpoints"
+sourceExample: "packages/sdk/examples/kv-cache-example.ts"
+platforms: ['node']
+tests:
+  - id: sets-checkpoints
+    description: 'Sets cacheCheckpoints to 2 or more'
+    pattern: "cacheCheckpoints\\s*:\\s*(?:[2-9]|[1-9]\\d)"
+  - id: edits-last-message
+    description: 'Replaces the last message in history'
+    pattern: "history\\[\\s*history\\.length\\s*-\\s*1\\s*\\]\\s*=|history\\.splice\\("
+  - id: logs-prompt-tokens
+    description: 'Logs promptTokens for the edited turn'
+    pattern: "edited\\.stats\\??\\.promptTokens"
+hints:
+  - "Add `cacheCheckpoints: 2` to the `modelConfig` that `loadModel()` receives."
+  - "`history[history.length - 1]` is the message you asked last. Assign a new user message to it."
+  - "Run `completion()` again with the `kvCache` string, await `final`, then read `edited.stats?.promptTokens`."
+expectedOutput:
+  - "▸ First turn: 202 prompt tokens"
+  - "▸ Second turn: 22 prompt tokens"
+  - "▸ Edited turn: 22 prompt tokens"
+questions:
+  - id: why-a-string-key
+    text: "Why does the script pass a string as `kvCache`?"
+    answers:
+      - text: "A string key makes the model answer faster than `true` on every turn."
+        correct: false
+        feedback: "Think about which kind of request needs a key you chose."
+      - text: "`true` turns the cache off for hybrid models."
+        correct: false
+        feedback: "Re-read what the script would lose with a plain `true`."
+      - text: "An edit can only restore a checkpoint under a key that you name."
+        correct: true
+  - id: default-and-edit
+    text: "You leave `cacheCheckpoints` at its default and edit the last user message. What happens?"
+    answers:
+      - text: "`completion()` rejects the request."
+        correct: false
+        feedback: "Look at what the paragraph after the code says about a single checkpoint."
+      - text: "The model processes the conversation from the start again."
+        correct: true
+      - text: "The edit is ignored and the old message is answered."
+        correct: false
+        feedback: "Look at what `history` contains when you send the request."
+  - id: cost-of-checkpoints
+    text: "What grows when you raise `cacheCheckpoints`?"
+    answers:
+      - text: "The length of the replies."
+        correct: false
+        feedback: "A checkpoint stores something. Where is it kept?"
+      - text: "Memory use."
+        correct: true
+      - text: "The size of the model download."
+        correct: false
+        feedback: "Re-read the Note about what a checkpoint holds."
+---
+
+In this lesson, we're going to change a message we've already sent and still reuse the KV cache on the next turn. By default, some models can no longer use the cache once you change an earlier message. You can keep the cache with a `modelConfig` setting called `cacheCheckpoints`.
+
+Checkpoints are copies of part of the model's state, saved at the end of a request. Hybrid and recurrent models, such as Qwen3.5, need them to return to an earlier point in a conversation.
+
+The default is one checkpoint, which is enough to ask the next question or regenerate a reply. To edit your last message, you also need two checkpoints. For Qwen3.5 0.8B, we set `cacheCheckpoints` to 2:
+
+```ts
+const modelId = await loadModel({
+  modelSrc: QWEN3_5_0_8B_MULTIMODAL_Q8_0,
+  modelConfig: { ctxSize: 4096, cacheCheckpoints: 2 },
+});
+```
+
+Our starting file already asks a question about a list of orders, then a follow-up. Both requests set `kvCache` to a string of our choosing. With plain `true`, an edit can't restore a checkpoint.
+
+To try the setting, let's replace our second question and check how many prompt tokens the model processes this time:
+
+```ts
+history[history.length - 1] = { role: "user", content: "And order 108?" };
+const edited = await completion({ modelId, history, stream: false, kvCache, generationParams }).final;
+console.log(`▸ Edited turn: ${edited.stats?.promptTokens} prompt tokens`);
+```
+
+With two checkpoints, the edited question uses about as few prompt tokens as the follow-up did. If we keep the default, the model reads the whole conversation again.
+
+> Note: every checkpoint takes host memory, up to hundreds of MiB on larger models, and the total grows with `cacheCheckpoints`. You can cap it with `cacheCheckpointsMaxBytes`.
