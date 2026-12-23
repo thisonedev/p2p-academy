@@ -1,0 +1,85 @@
+---
+title: "Limit what a caller can do with session grants"
+sourceExample: "packages/sdk/examples/sessions.ts"
+platforms: ['node']
+tests:
+  - id: opens
+    description: "Opens a session with a grant"
+    pattern: "openSession\\s*\\(\\s*\\{[^}]*grant"
+  - id: denied
+    description: "Checks for CapabilityNotGrantedError"
+    pattern: "CapabilityNotGrantedError"
+hints:
+  - "`openSession()` takes a `name` and a `grant` list."
+  - "`capabilityPermissions(CAPABILITY_CONTRACTS.completion)` lists the completion operations."
+expectedOutput:
+  - "▸ Completion allowed"
+  - "▸ Embedding refused"
+questions:
+  - id: grant
+    text: "What happens to an operation outside the grant?"
+    answers:
+      - text: "It runs and logs a warning."
+        correct: false
+        feedback: "Re-read the sentence before the second block."
+      - text: "The worker refuses it with an error."
+        correct: true
+      - text: "It waits for the owner to approve."
+        correct: false
+        feedback: "Look at what the script catches."
+  - id: close
+    text: "What does closing a session do?"
+    answers:
+      - text: "It shuts the whole runtime down."
+        correct: false
+        feedback: "Check the last paragraph."
+      - text: "It releases that session's hold on the model."
+        correct: true
+      - text: "It deletes the model file."
+        correct: false
+        feedback: "Think about what the session holds."
+  - id: sandbox
+    text: "What does a grant not protect against?"
+    answers:
+      - text: "An `embed()` request."
+        correct: false
+        feedback: "Look at what the script tries."
+      - text: "A second completion."
+        correct: false
+        feedback: "Consider which operations you listed."
+      - text: "What the plugin's own code does outside the SDK."
+        correct: true
+---
+
+So far, any code in your app that imports the SDK can use all of it. That's more than a plugin should get when its job is summarizing notes. 
+
+We can limit it with a session, a separate handle on the shared runtime. We open it with a grant, which lists the operations that handle may use.
+
+You write each permission as `capability/operation`. Our plugin gets model loading and completion, while unloading its own model is always allowed:
+
+```ts
+const plugin = openSession({
+  name: "plugin",
+  grant: [
+    "runtime/loadModel",
+    ...capabilityPermissions(CAPABILITY_CONTRACTS.completion),
+  ],
+});
+```
+
+That handle has the same methods as the module itself. The worker refuses anything outside the grant, which we can see by trying an embedding after a completion:
+
+```ts
+const modelId = await plugin.loadModel({ modelSrc: QWEN3_600M_INST_Q4 });
+await plugin.completion({ modelId, history: [{ role: "user", content: "Hi" }], stream: false }).final;
+console.log("▸ Completion allowed");
+try {
+  await plugin.embed({ modelId, text: "Hi" });
+} catch (error) {
+  if (!(error instanceof CapabilityNotGrantedError)) throw error;
+  console.log("▸ Embedding refused");
+}
+await plugin.close();
+```
+
+When you close the session, it cancels its requests and releases its hold on the model. A grant limits SDK operations only. It does not sandbox the plugin's code.

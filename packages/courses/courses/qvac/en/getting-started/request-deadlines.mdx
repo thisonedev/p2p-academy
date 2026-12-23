@@ -1,0 +1,67 @@
+---
+title: "Stop a slow completion with a request deadline"
+sourceExample: "packages/sdk/examples/completion-stop-reason.ts"
+platforms: ['node']
+tests:
+  - id: deadline
+    description: "Sets rpcOptions.deadline.runMs"
+    pattern: "deadline\\s*:\\s*\\{\\s*runMs"
+  - id: catches
+    description: "Checks for DeadlineExceededError"
+    pattern: "DeadlineExceededError"
+hints:
+  - "Pass `rpcOptions: { deadline: { runMs: 1000 } }` to `completion()`."
+  - "Await `final` inside `try`, and check the error with `instanceof DeadlineExceededError`."
+expectedOutput:
+  - "▸ Stopped: run limit of 1000 ms"
+questions:
+  - id: which
+    text: "Which limit covers the wait for a busy model?"
+    answers:
+      - text: "`idleMs`"
+        correct: false
+        feedback: "Re-read what each limit measures."
+      - text: "`queueMs`"
+        correct: true
+      - text: "`runMs`"
+        correct: false
+        feedback: "Think about when a run starts."
+  - id: extend
+    text: "The configuration allows 60 s and you ask for 120 s. What applies?"
+    answers:
+      - text: "120 s"
+        correct: false
+        feedback: "Check the last paragraph."
+      - text: "No limit"
+        correct: false
+        feedback: "Consider which side can shorten the other."
+      - text: "60 s"
+        correct: true
+---
+
+A long answer from the model can keep your user waiting longer than they're willing to. To stop that, we set a deadline, a time limit on the request. The runtime ends the request once it runs out.
+
+Under `rpcOptions`, the `deadline` object takes three limits for a completion:
+
+- `queueMs` - caps the wait for a busy model;
+- `idleMs` - caps the gap between progress events;
+- `runMs` - caps the whole run.
+
+To see this happen, we ask for a long essay with `runMs` set to one second:
+
+```ts
+try {
+  await completion({
+    modelId,
+    history: [{ role: "user", content: "Write a long essay about the history of Rome." }],
+    stream: false,
+    rpcOptions: { deadline: { runMs: 1000 } },
+  }).final;
+  console.log("▸ Finished in time");
+} catch (error) {
+  if (!(error instanceof DeadlineExceededError)) throw error;
+  console.log(`▸ Stopped: ${error.boundary} limit of ${error.timeoutMs} ms`);
+}
+```
+
+The error says whether the queue, a gap between events or the whole run took too long. That tells a busy model apart from a slow reply. Your `await` gets none of the text generated up to that point, so allow a reply a little more time than it normally needs. A per-request deadline can shorten the limits in the runtime configuration and never extends them.
