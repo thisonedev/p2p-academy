@@ -17,8 +17,8 @@ tests:
     description: 'Loads Wan2_1 I2V with clipVisionModelSrc'
     pattern: "clipVisionModelSrc"
   - id: passes-init-image
-    description: 'Reads an init image and passes it as init_image Uint8Array'
-    pattern: "fs\\.readFileSync\\s*\\([^)]*\\.(png|jpg|jpeg)[\\s\\S]{0,200}init_image\\s*:"
+    description: 'Reads an init image and passes it as initImage Uint8Array'
+    pattern: "fs\\.readFileSync\\s*\\([^)]*\\.(png|jpg|jpeg)[\\s\\S]{0,200}initImage\\s*:"
   - id: uses-mode-img2vid
     description: 'Sets mode: img2vid'
     pattern: "mode\\s*:\\s*[`'\"]img2vid[`'\"]"
@@ -27,7 +27,7 @@ tests:
     pattern: "strength\\s*:\\s*0?\\.[0-9]+"
 hints:
   - "Use WAN2_1_I2V_14B_Q4_K_M as the main model, and pass clipVisionModelSrc: CLIP_VISION_H. That's the vision encoder that lets the model read the first frame."
-  - "`init_image` is a Uint8Array of the still image. `strength` 0.85 keeps the first frame readable while letting motion happen, go lower and motion dies."
+  - "`initImage` is a Uint8Array of the still image. `strength` 0.85 keeps the first frame readable while letting motion happen, go lower and motion dies."
   - "Same `outputs` type as `txt2vid`: a `Promise<Uint8Array[]>` of encoded video bytes. These bytes are returned as AVI with Motion JPEG frames, so name the file to match: `fs.writeFileSync('out.avi', outputs[0])`."
 expectedOutput:
   - "Generated 1 video"
@@ -62,7 +62,7 @@ questions:
       - text: "`loadModel` fails immediately if `clipVisionModelSrc` is missing."
         correct: false
         feedback: "Check whether this is a thrown error, or a quality problem in the output."
-      - text: "The output falls back to `txt2vid` behavior and ignores `init_image` entirely."
+      - text: "The output falls back to `txt2vid` behavior and ignores `initImage` entirely."
         correct: false
         feedback: "Think about whether the image is ignored, or just poorly anchored."
 ---
@@ -71,7 +71,7 @@ The previous lesson built a video from text. This one builds one from a still im
 
 `txt2vid` builds the clip from text. `img2vid` starts from a still and animates it forward. The first frame becomes the input; the rest of the clip is generated from the prompt.
 
-`init_image` takes the still, and `strength` controls how much of it extends into the generated motion:
+`initImage` takes the still, and `strength` controls how much of it extends into the generated motion:
 
 - near `0`, the result stays close to the original frame
 - near `1`, it moves fully into the generated motion
@@ -93,7 +93,7 @@ const videoId = await loadModel({
 });
 ```
 
-`init_image` is the first frame the diffusion model starts denoising from; the vision tower encodes it, the diffusion model adds motion, and the VAE decodes:
+`initImage` is the first frame the diffusion model starts denoising from; the vision tower encodes it, the diffusion model adds motion, and the VAE decodes:
 
 ```ts
 const initImage = new Uint8Array(fs.readFileSync("./examples/qvac/video-generation/input/portrait.png"));
@@ -101,18 +101,18 @@ const initImage = new Uint8Array(fs.readFileSync("./examples/qvac/video-generati
 
 `video({ mode: "img2vid", ... })` kicks off the animation; awaiting `outputs` produces the encoded video bytes. 
 
-The still's pixel dimensions must match `width` and `height` exactly. A mismatch rejects with `init_image dimensions WxH do not match video dimensions WxH`, so size the source image to your target resolution before passing it. The following example reads a portrait PNG, animates it forward, and writes the first clip to disk:
+The still's pixel dimensions must match `width` and `height` exactly. A mismatch rejects with `initImage dimensions WxH do not match video dimensions WxH`, so size the source image to your target resolution before passing it. The following example reads a portrait PNG, animates it forward, and writes the first clip to disk:
 
 ```ts
 const result = video({
   modelId: videoId,
   mode: "img2vid",
   prompt: "the subject slowly turns and smiles, soft natural lighting, cinematic",
-  init_image: initImage,
+  initImage: initImage,
   strength: 0.85,
   width: 480,
   height: 832,
-  video_frames: 17,
+  videoFrames: 17,
   fps: 16,
 });
 const outputs = await result.outputs;

@@ -15,8 +15,8 @@ async function main() {
       prediction: "v",
       upscaler: {
         type: "esrgan",
-        model_src: REALESRGAN_X4PLUS_ANIME_6B,
-        tile_size: 128,
+        modelSrc: REALESRGAN_X4PLUS_ANIME_6B,
+        tileSize: 128,
       },
     },
   });

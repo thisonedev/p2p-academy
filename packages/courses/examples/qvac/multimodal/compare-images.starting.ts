@@ -8,7 +8,7 @@ async function main() {
     },
   });
 
-  // 1: build a history with two image attachments
+  // 1: build a history with two media parts and a text part
 
   // 2: call completion
 

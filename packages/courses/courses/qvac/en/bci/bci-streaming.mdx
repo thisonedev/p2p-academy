@@ -57,8 +57,8 @@ The first step is loading the BCI model. `whisperConfig` and `bciConfig` tell th
 const modelId = await loadModel({
   modelSrc: BCI_WINDOWED,
   modelConfig: {
-    whisperConfig: { language: "en", n_threads: 4, temperature: 0.0 },
-    bciConfig: { day_idx: 1 },
+    whisperConfig: { language: "en", threads: 4, temperature: 0.0 },
+    bciConfig: { dayIdx: 1 },
   },
 });
 ```

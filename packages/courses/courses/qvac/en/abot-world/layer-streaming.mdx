@@ -52,7 +52,7 @@ questions:
         correct: false
         feedback: "Compare the bullet for `maxVram` with the one for `paramsBackend`."
   - id: flat-keys-in-world-mode
-    text: "What happens if you pass the flat `stream_layers` key in world mode?"
+    text: "What happens if you pass the flat `streamLayers` key in world mode?"
     answers:
       - text: "The SDK ignores it and the walk keeps its weights in VRAM."
         correct: false
@@ -103,4 +103,4 @@ const modelId = await loadModel({
 
 The 2 GiB set with `maxVram` covers the main model only. The attention history, the streaming decoder and the scene allocate on top of it, so leave room for them. The minimum VRAM for a streamed walk at 832x480 has not been measured yet.
 
-> Note: these fields only work nested under `world`. The flat `params_backend`, `max_vram`, `stream_layers` and `verbosity` keys that image and video generation accept don't reach a walk session. If you pass one in world mode, `loadModel` fails with an error that names its `world.*` equivalent.
+> Note: these fields only work nested under `world`. The flat `paramsBackend`, `maxVram`, `streamLayers` and `verbosity` keys that image and video generation accept don't reach a walk session. If you pass one in world mode, `loadModel` fails with an error that names its `world.*` equivalent.

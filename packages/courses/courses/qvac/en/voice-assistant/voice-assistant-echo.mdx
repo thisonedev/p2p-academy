@@ -4,8 +4,8 @@ sourceExample: "packages/sdk/examples/voice-assistant/voice-assistant.ts"
 platforms: ['node']
 tests:
   - id: has-vad-params
-    description: 'Sets vad_params in the ASR modelConfig'
-    pattern: "vad_params\\s*[:=]"
+    description: 'Sets vadParams in the ASR modelConfig'
+    pattern: "vadParams\\s*[:=]"
   - id: starts-mic
     description: 'Spawns ffmpeg via startMicrophone to capture the OS default mic'
     pattern: "startMicrophone\\s*\\(\\s*\\{"
@@ -32,7 +32,7 @@ tests:
     pattern: "playAudio\\s*\\(\\s*wavBuffer"
 hints:
   - "transcribeStream() returns a Promise<session>. Await it before iterating; iterating the Promise with for-await throws `transcribeStream(...) is not a function or its return value is not async iterable`."
-  - "Set vad_params in the WHISPER_TINY modelConfig: threshold 0.6, min_speech_duration_ms 300, min_silence_duration_ms 700, max_speech_duration_s 15, speech_pad_ms 200. The 700ms silence window is the value that matters; it keeps the TTS tail out of the user's next turn."
+  - "Set vadParams in the WHISPER_TINY modelConfig: threshold 0.6, minSpeechDurationMs 300, minSilenceDurationMs 700, maxSpeechDurationS 15, speechPadMs 200. The 700ms silence window is the value that matters; it keeps the TTS tail out of the user's next turn."
   - "The isSpeaking flag is the software fix for the feedback loop. `ffmpeg.stdout.on('data', (chunk) => { if (isSpeaking) return; session.write(chunk) })` drops mic frames while TTS plays, and isMeaningfulTranscript filters phantom words from near-silence. The isMeaningful check breaks the loop on short transcripts like 'you' or 'Thanks.'"
 expectedOutput:
   - "▸ You: hello there"
@@ -52,7 +52,7 @@ questions:
         correct: false
         feedback: "Check the actual reason given for draining instead of pausing."
   - id: why-raise-min-silence-duration
-    text: "What is the primary purpose of raising `min_silence_duration_ms` to 700ms for the feedback loop?"
+    text: "What is the primary purpose of raising `minSilenceDurationMs` to 700ms for the feedback loop?"
     answers:
       - text: "It increases the maximum length of a single user utterance."
         correct: false
@@ -61,7 +61,7 @@ questions:
         correct: true
       - text: "It makes the LLM wait longer before generating a response."
         correct: false
-        feedback: "Check which component `min_silence_duration_ms` configures: the VAD, or the LLM."
+        feedback: "Check which component `minSilenceDurationMs` configures: the VAD, or the LLM."
   - id: what-meaningful-transcript-catches
     text: "What does `isMeaningfulTranscript` filter out that `isSpeaking` alone wouldn't catch?"
     answers:
@@ -84,19 +84,19 @@ Four things drive that loop:
 - VAD occasionally commits phantom transcripts from near-silence, single tokens like "you" or "Thanks." with no real speech behind them.
 - The TTS audio rings through the speaker into the mic for a moment after the model finishes, getting transcribed as the tail of the user's next turn.
 
-The defaults are tuned for one-shot dictation, not a loop, so the first fix is to override `vad_params` in the ASR `modelConfig`:
+The defaults are tuned for one-shot dictation. For a loop, the first fix is to override `vadParams` in the ASR `modelConfig`:
 
 ```ts
-const vad_params = {
+const vadParams = {
   threshold: 0.6,
-  min_speech_duration_ms: 300,
-  min_silence_duration_ms: 700,
-  max_speech_duration_s: 15.0,
-  speech_pad_ms: 200,
+  minSpeechDurationMs: 300,
+  minSilenceDurationMs: 700,
+  maxSpeechDurationS: 15.0,
+  speechPadMs: 200,
 };
 ```
 
-`min_silence_duration_ms: 700` is the value that matters. VAD uses it to determine when the user stopped talking, so a longer quiet window keeps the TTS tail ringing through the speaker from getting folded into the user's turn.
+`minSilenceDurationMs: 700` is the value that matters. VAD uses it to determine when the user stopped talking, so a longer quiet window keeps the TTS tail ringing through the speaker from getting folded into the user's turn.
 
 VAD handles the first issue. The other three happen in the loop body, so the fix is three helpers defined right before the main loop:
 - `isSpeaking` flag: the mic handler checks it to drop frames while TTS plays
@@ -178,6 +178,6 @@ for await (const rawText of session) {
 }
 ```
 
-Revisit two settings if the loop still misbehaves: if VAD commits segments while the user is still talking, raise `min_silence_duration_ms`. If VAD commits segments out of near-silence, raise `threshold` to 0.7.
+Revisit two settings if the loop still misbehaves: if VAD commits segments while the user is still talking, raise `minSilenceDurationMs`. If VAD commits segments out of near-silence, raise `threshold` to 0.7.
 
 > Note: the `isSpeaking` flag drops mic frames before they reach Whisper, but the mic is still recording the whole time. Pausing the ffmpeg pipe would let the buffer pile up, so we keep the pipe draining and drop the frames in software. The cost is reading audio we'll throw away, in exchange for never stalling on a full buffer.

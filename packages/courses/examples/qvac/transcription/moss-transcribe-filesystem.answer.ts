@@ -7,8 +7,8 @@ const modelId = await loadModel({
   modelType: "moss-transcribe",
   modelSrc: MOSS_TRANSCRIBE_DIARIZE_Q8_0,
   modelConfig: {
-    maxThreads: 4,
-    useGPU: false,
+    threads: 4,
+    useGpu: false,
   },
 });
 console.log(`▸ MOSS model loaded with ID: ${modelId}`);

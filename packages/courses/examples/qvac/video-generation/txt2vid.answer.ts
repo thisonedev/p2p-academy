@@ -18,7 +18,7 @@ async function main() {
     prompt: "a colorful bird flapping its wings",
     width: 480,
     height: 832,
-    video_frames: 17,
+    videoFrames: 17,
     fps: 16,
   });
 

@@ -17,7 +17,7 @@ const modelId = await loadModel({
     language: "en",
     mossCodecDecoderModelSrc: TTS_CODEC_DECODER_MOSS_TTS_F16,
     streamChunkTokens: 25,
-    useGPU: true,
+    useGpu: true,
     seed: 7,
   },
 });

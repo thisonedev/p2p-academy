@@ -14,15 +14,15 @@ tests:
     description: 'Builds the device map from the selected servers'
     pattern: "getRpcDeviceMap\\s*\\(\\s*selected\\s*\\)"
   - id: passes-rpc-servers
-    description: 'Passes rpc-servers and devices in modelConfig'
-    pattern: "[\"']rpc-servers[\"']\\s*:[\\s\\S]*devices\\s*:"
+    description: 'Passes rpcServers and devices in modelConfig'
+    pattern: "rpcServers\\s*:[\\s\\S]*devices\\s*:"
   - id: streams-completion
     description: 'Streams the completion tokens'
     pattern: "for\\s+await\\s*\\([^)]*tokenStream"
 hints:
   - "discoverRpcServers({ topic, timeoutMs: 5000 }) resolves to an array. Sort it, slice(0, 2), and throw an Error if the result doesn't have two entries."
   - "getRpcDeviceMap(selected) returns one entry per device, and every entry has an alias."
-  - "In modelConfig, join the server URLs into 'rpc-servers' and the aliases into devices, then set 'split-mode': 'layer' and one '1' per device in 'tensor-split'."
+  - "In modelConfig, join the server URLs into rpcServers and the aliases into devices, then set splitMode: 'layer' and one '1' per device in tensorSplit."
   - "Wrap the completion in try/finally so unloadModel({ modelId }) always runs."
 expectedOutput:
   - "✖ Error: Two idle RPC servers are required"
@@ -39,7 +39,7 @@ questions:
       - text: "The sample throws `Two idle RPC servers are required`."
         correct: true
   - id: server-order
-    text: "What has to be true about the `rpc-servers` value for the aliases to point at the right devices?"
+    text: "What has to be true about the `rpcServers` value for the aliases to point at the right devices?"
     answers:
       - text: "It lists the servers in the order they were given to `getRpcDeviceMap()`."
         correct: true
@@ -48,7 +48,7 @@ questions:
         feedback: "Check what the body says about order once `selected` is built."
       - text: "It lists only the servers that offer RDMA."
         correct: false
-        feedback: "Think about which list both `getRpcDeviceMap()` and `rpc-servers` are built from."
+        feedback: "Think about which list both `getRpcDeviceMap()` and `rpcServers` are built from."
   - id: model-file-location
     text: "Which machines need the model file?"
     answers:
@@ -75,7 +75,7 @@ const selected = (await discoverRpcServers({ topic, timeoutMs: 5000 }))
 if (selected.length !== 2) throw new Error("Two idle RPC servers are required");
 ```
 
-In the academy, this sample stops at the check on the last line. Unless two machines on your network are serving on this topic, the search returns an empty list after about five seconds and the code throws `Two idle RPC servers are required`. The prefilled `catch` block prints the error, and `close()` still runs.
+In the academy, this sample stops at the check on the last line. Unless two machines on your network are serving on this topic, the search returns an empty list after about five seconds and the code throws `Two idle RPC servers are required`. The prefilled `catch` block reports the error, and `close()` still runs.
 
 The next two steps both depend on the order of `selected`. Another function, `getRpcDeviceMap()`, assigns the aliases `RPC0`, `RPC1` and so on to the devices of the first server, then continues the count on the second:
 
@@ -87,20 +87,20 @@ console.error(`▸ Using ${devices.length} devices across ${selected.length} ser
 
 `loadModel()` then takes four RPC settings in `modelConfig`:
 
-- `rpc-servers` lists the URLs of the selected servers, comma-separated and in the same sequence;
+- `rpcServers` lists the URLs of the selected servers, comma-separated and in the same sequence;
 - `devices` lists the aliases to use;
-- `split-mode` set to `"layer"` splits the model's layers across the devices;
-- `tensor-split` holds one weight per device, and the example uses `1` for all of them, which makes the weights equal.
+- `splitMode` set to `"layer"` splits the model's layers across the devices;
+- `tensorSplit` holds one weight per device, and the example uses `1` for all of them, which makes the weights equal.
 
 ```ts
 const modelId = await loadModel({
   modelSrc: LLAMA_3_2_1B_INST_Q4_0,
   modelConfig: {
     device: "gpu",
-    "rpc-servers": selected.map((server) => server.url).join(","),
+    rpcServers: selected.map((server) => server.url).join(","),
     devices: devices.map((device) => device.alias).join(","),
-    "split-mode": "layer",
-    "tensor-split": devices.map(() => "1").join(","),
+    splitMode: "layer",
+    tensorSplit: devices.map(() => "1").join(","),
   },
 });
 ```

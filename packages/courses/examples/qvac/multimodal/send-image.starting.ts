@@ -12,7 +12,7 @@ async function main() {
     {
       role: "user",
       content: "What's in this image?",
-      // 1: add `attachments: [{ path: <image-file> }]` here
+      // 1: make `content` an array: a media part with the image path, then a text part
     },
   ];
 

@@ -1,4 +1,4 @@
-import { loadModel, SMOLVLM2_500M_MULTIMODAL_Q8_0, MMPROJ_SMOLVLM2_500M_MULTIMODAL_Q8_0, completion, unloadModel } from "@qvac/sdk";
+import { loadModel, SMOLVLM2_500M_MULTIMODAL_Q8_0, MMPROJ_SMOLVLM2_500M_MULTIMODAL_Q8_0, completion, unloadModel, type HistoryContentPart } from "@qvac/sdk";
 
 async function main() {
   const multimodalId = await loadModel({
@@ -11,8 +11,10 @@ async function main() {
   const history = [
     {
       role: "user",
-      content: "What's in this image?",
-      attachments: [{ path: "./examples/qvac/multimodal/input/cat.png" }],
+      content: [
+        { type: "media", path: "./examples/qvac/multimodal/input/cat.png" },
+        { type: "text", text: "What's in this image?" },
+      ] satisfies HistoryContentPart[],
     },
   ];
 

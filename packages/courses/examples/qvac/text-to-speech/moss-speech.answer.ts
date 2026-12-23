@@ -13,7 +13,7 @@ const modelId = await loadModel({
   modelConfig: {
     ttsEngine: "moss-speech",
     mossSpeechCodecModelSrc: TTS_CODEC_MOSS_SPEECH_F16,
-    useGPU: true,
+    useGpu: true,
     seed: 42,
   },
 });

@@ -12,7 +12,7 @@ async function main() {
   const result = diffusion({
     modelId,
     prompt: "an oil painting of a fox in a snowy forest",
-    init_image: initImage,
+    initImage: initImage,
     strength: 0.6,
     width: 512,
     height: 512,

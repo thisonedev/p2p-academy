@@ -58,7 +58,7 @@ const modelId = await loadModel({
   modelSrc: WHISPER_TINY,
   modelConfig: {
     vadModelSrc: VAD_SILERO_5_1_2,
-    audio_format: "f32le",
+    audioFormat: "f32le",
     language: "en",
   },
 });
@@ -95,10 +95,14 @@ process.on("uncaughtException", (err) => {
 
 console.log("▸ Listening... speak and pause to see transcriptions.\n");
 
-for await (const segment of session) {
-  const start = (segment.startMs / 1000).toFixed(2);
-  const end = (segment.endMs / 1000).toFixed(2);
-  console.log(`[${start}s → ${end}s] ${segment.text}`);
+try {
+  for await (const segment of session) {
+    const start = (segment.startMs / 1000).toFixed(2);
+    const end = (segment.endMs / 1000).toFixed(2);
+    console.log(`[${start}s → ${end}s] ${segment.text}`);
+  }
+} catch (err) {
+  if (!shuttingDown) throw err;
 }
 
 await cleanup();

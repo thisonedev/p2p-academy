@@ -8,7 +8,7 @@ const result = await assessModelFit({
     {
       modelType: "moss-transcribe",
       modelSrc: MOSS_TRANSCRIBE_DIARIZE_Q8_0,
-      modelConfig: { useGPU: false, maxThreads: 4 },
+      modelConfig: { useGpu: false, threads: 4 },
       transcriptionWorkload: { audioSeconds, maxNewTokens: 0 },
     },
   ],

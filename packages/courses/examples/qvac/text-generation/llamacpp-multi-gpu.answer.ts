@@ -11,11 +11,11 @@ const modelId = await loadModel({
   modelSrc: LLAMA_3_2_1B_INST_Q4_0,
   modelType: "llamacpp-completion",
   modelConfig: {
-    "split-mode": "layer",
-    "tensor-split": "1,1",
-    "main-gpu": 0,
-    ctx_size: 4096,
-    gpu_layers: 99,
+    splitMode: "layer",
+    tensorSplit: "1,1",
+    mainGpu: 0,
+    ctxSize: 4096,
+    gpuLayers: 99,
     verbosity: VERBOSITY.ERROR,
   },
 });

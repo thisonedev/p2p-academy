@@ -10,13 +10,13 @@ tests:
     description: 'Sets type to json_schema'
     pattern: "type\\s*:\\s*[`\"']json_schema[`\"']"
   - id: defines-schema
-    description: 'Defines a JSON schema under json_schema.schema'
-    pattern: "json_schema\\s*:\\s*\\{[\\s\\S]*schema\\s*:"
+    description: 'Defines a JSON schema under jsonSchema.schema'
+    pattern: "jsonSchema\\s*:\\s*\\{[\\s\\S]*schema\\s*:"
   - id: parses-output
     description: 'Parses the response with JSON.parse'
     pattern: "JSON\\.parse"
 hints:
-  - "responseFormat: { type: 'json_schema', json_schema: { name, schema } } makes the model emit schema-valid JSON. The grammar engine constrains the keys."
+  - "responseFormat: { type: 'json_schema', jsonSchema: { name, schema } } makes the model emit schema-valid JSON. The grammar engine constrains the keys."
   - "responseFormat: { type: 'json_object' } is weaker. It only guarantees the output is some valid JSON object. Small models often emit {}."
   - "Omitting responseFormat, or passing { type: 'text' } explicitly, is the default. Free-form text."
 expectedOutput:
@@ -83,7 +83,7 @@ const result = completion({
   captureThinking: true,
   responseFormat: {
     type: "json_schema",
-    json_schema: { name: "person", schema: PERSON_SCHEMA },
+    jsonSchema: { name: "person", schema: PERSON_SCHEMA },
   },
   stream: true,
 });

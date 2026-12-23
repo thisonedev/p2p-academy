@@ -3,7 +3,7 @@ import { loadModel, translate, unloadModel, BERGAMOT_EN_FR } from "@qvac/sdk";
 async function main() {
   const modelId = await loadModel({
     modelSrc: BERGAMOT_EN_FR,
-    modelConfig: { engine: "Bergamot", from: "en", to: "fr", beamsize: 1 },
+    modelConfig: { engine: "Bergamot", from: "en", to: "fr", beamSize: 1 },
   });
 
   const text = "This is a test of the Bergamot translation model.";

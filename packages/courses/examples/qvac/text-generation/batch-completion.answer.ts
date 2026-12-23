@@ -3,7 +3,7 @@ import { batchCompletion, loadModel, unloadModel, LLAMA_3_2_1B_INST_Q4_0 } from 
 const modelId = await loadModel({
   modelSrc: LLAMA_3_2_1B_INST_Q4_0,
   modelType: "llm",
-  modelConfig: { ctx_size: 4096, parallel: 4 },
+  modelConfig: { ctxSize: 4096, parallel: 4 },
 });
 console.log(`▸ Model loaded: ${modelId}`);
 
@@ -13,17 +13,17 @@ const run = batchCompletion({
     {
       id: "cherry",
       history: [{ role: "user", content: "Reply with only the word CHERRY." }],
-      generationParams: { temp: 0, seed: 42, predict: 16 },
+      generationParams: { temperature: 0, seed: 42, predict: 16 },
     },
     {
       id: "banana",
       history: [{ role: "user", content: "Reply with only the word BANANA." }],
-      generationParams: { temp: 0, seed: 42, predict: 16 },
+      generationParams: { temperature: 0, seed: 42, predict: 16 },
     },
     {
       id: "grape",
       history: [{ role: "user", content: "Reply with only the word GRAPE." }],
-      generationParams: { temp: 0, seed: 42, predict: 16 },
+      generationParams: { temperature: 0, seed: 42, predict: 16 },
     },
   ],
 });

@@ -16,7 +16,7 @@ tests:
     description: 'Checks the rejection with instanceof InferenceCancelledError'
     pattern: "instanceof\\s+InferenceCancelledError"
 hints:
-  - "Load LLAMA_3_2_1B_INST_Q4_0 with modelConfig: { ctx_size: 4096, parallel: 4 }."
+  - "Load LLAMA_3_2_1B_INST_Q4_0 with modelConfig: { ctxSize: 4096, parallel: 4 }."
   - "Map PROMPTS to completion() runs without awaiting inside the map, then await Promise.all over their final promises."
   - "Pass doomed.requestId to cancel(), then catch the rejection of doomed.final and drain survivor.events."
 expectedOutput:
@@ -72,13 +72,13 @@ Instead of bundling prompts into one `batchCompletion()` run, you can invoke `co
 
 By default, a model handles one request at a time. If you load it with `parallel` set to 2 or more, the add-on decodes up to that many completions in one shared loop, taking one token from each on every step. They finish in roughly the time of the slowest one. Anything beyond that limit waits in a queue.
 
-The context window is split evenly across those completions. With `ctx_size: 4096` and `parallel: 4`, a completion gets about 1024 tokens:
+The context window is split evenly across those completions. With `ctxSize: 4096` and `parallel: 4`, a completion gets about 1024 tokens:
 
 ```ts
 const modelId = await loadModel({
   modelSrc: LLAMA_3_2_1B_INST_Q4_0,
   modelType: "llm",
-  modelConfig: { ctx_size: 4096, parallel: 4 },
+  modelConfig: { ctxSize: 4096, parallel: 4 },
 });
 ```
 
@@ -101,13 +101,13 @@ const runs = PROMPTS.map(({ ask }) =>
   completion({
     modelId,
     history: [{ role: "user", content: ask }],
-    generationParams: { temp: 0, seed: 42, predict: 16 },
+    generationParams: { temperature: 0, seed: 42, predict: 16 },
     stream: true,
   }),
 );
 ```
 
-Every `completion()` is independent. Its `final` promise has its own `contentText` and `stats`, including tokens per second. We wait for all four and print the replies:
+Every `completion()` is independent. Its `final` promise has its own `contentText` and `stats`, including tokens per second. We await the four `final` promises to collect the replies:
 
 ```ts
 const outputs = await Promise.all(
@@ -143,13 +143,13 @@ A `completion()` result includes a `requestId`. Passing it to `cancel()` stops t
 const doomed = completion({
   modelId,
   history: [{ role: "user", content: "Write a long story about an otter." }],
-  generationParams: { temp: 0, seed: 1, predict: 256 },
+  generationParams: { temperature: 0, seed: 1, predict: 256 },
   stream: true,
 });
 const survivor = completion({
   modelId,
   history: [{ role: "user", content: "Write a long story about a melon." }],
-  generationParams: { temp: 0, seed: 42, predict: 256 },
+  generationParams: { temperature: 0, seed: 42, predict: 256 },
   stream: true,
 });
 ```

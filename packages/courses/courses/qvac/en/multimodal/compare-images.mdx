@@ -3,9 +3,9 @@ title: "Compare multiple images in a completion"
 sourceExample: "packages/sdk/examples/llamacpp-multimodal.ts"
 platforms: ['node']
 tests:
-  - id: multiple-attachments
-    description: 'Sends multiple attachments in a single user message'
-    pattern: "attachments\\s*:\\s*\\[[\\s\\S]*?\\{[\\s\\S]*?path[\\s\\S]*?\\},[\\s\\S]*?\\{[\\s\\S]*?path"
+  - id: multiple-images
+    description: 'Sends two media parts in a single user message'
+    pattern: "type\\s*:\\s*[`\"']media[`\"'][\\s\\S]*?type\\s*:\\s*[`\"']media[`\"']"
   - id: asks-comparison
     description: 'The user content asks the model to compare'
     pattern: "compare|diff|both|two"
@@ -13,34 +13,34 @@ tests:
     description: 'Streams the completion response via tokenStream'
     pattern: "for\\s+await\\s*\\(\\s*const\\s+\\w+\\s+of\\s+result\\.tokenStream"
 hints:
-  - "Add a second object to the attachments array. Each entry is `{ path: '...' }`."
+  - "Add a second media part to content: `{ type: 'media', path: '...' }`."
   - "The prompt can reference the images by position ('the first image' / 'the second image') or label them in the prompt itself."
-  - "You can attach images alongside text in the same user message, but not in the assistant message."
+  - "Both images and the question go in the content array of one user message."
 expectedOutput:
   - "(streamed completion comparing the two images)"
 questions:
   - id: what-determines-image-order
     text: "What determines whether the model refers to an image as 'the first image' or 'the second image'?"
     answers:
-      - text: "Its position, index 0 or 1, in the attachments array."
+      - text: "Its position, first or second, among the media parts in `content`."
         correct: true
-      - text: "The order the images are mentioned in the prompt text; the array's order has no effect."
+      - text: "The order the images are mentioned in the prompt text; the order of the parts has no effect."
         correct: false
-        feedback: "Re-read what the array's order controls."
+        feedback: "Re-read what the order of the parts controls."
       - text: "Whichever image file has the earlier filename alphabetically."
         correct: false
         feedback: "Check what the concept paragraph says the SDK orders images by."
   - id: why-same-call-signature
-    text: "What changes about the `completion()` call when you attach a second image instead of one?"
+    text: "What changes about the `completion()` call when you send a second image instead of one?"
     answers:
-      - text: "Only the attachments array in that history entry grows by one; `completion()` and `tokenStream` work exactly the same way."
+      - text: "Only the `content` array of that history entry grows by one part; `completion()` and `tokenStream` work exactly the same way."
         correct: true
       - text: "A second image requires a separate `completion()` call, merged afterward by you."
         correct: false
         feedback: "Check whether the code above makes one `completion()` call or two."
       - text: "Multiple images require switching `stream: true` to `stream: false`."
         correct: false
-        feedback: "Think about whether stream depends on how many images are attached."
+        feedback: "Think about whether the stream depends on how many images are sent."
   - id: projectionmodelsrc-vs-lora
     text: "What's the relationship between `modelConfig.projectionModelSrc` and `modelConfig.lora`?"
     answers:
@@ -54,25 +54,19 @@ questions:
         correct: true
 ---
 
-The previous lesson attached a single image. This one attaches two and asks the model to compare them.
+The previous lesson sent a single image. This one sends two and asks the model to compare them.
 
-The model can hold more than one image in context. The `attachments` array is the only thing that changes. We add more objects, point each at a different file on disk, and the projection model handles the rest.
-
-We use it for comparisons, "spot the difference", describing a sequence of frames, or any task where the answer is "across" multiple images rather than "about" one.
-
-Each image in `attachments` becomes one entry in the array. The order in the array is the order the SDK passes the images to the model. We keep that in mind if our prompt references "the first image" or "the second image".
-
-With two image attachments on the same user message, the SDK passes them to the projection model in `attachments` order (index 0 is the first image):
+The model can hold more than one image in context. To give it two, we add a second `media` part to `content` and point it at a different file. The model gets the parts in the order we list them, so "the first image" in a prompt means the first `media` part.
 
 ```ts
 const history = [
   {
     role: "user",
-    content: "Compare the two newspaper articles. Which one is older?",
-    attachments: [
-      { path: "./examples/qvac/multimodal/input/article-a.jpg" },
-      { path: "./examples/qvac/multimodal/input/article-b.jpg" },
-    ],
+    content: [
+      { type: "media", path: "./examples/qvac/multimodal/input/article-a.jpg" },
+      { type: "media", path: "./examples/qvac/multimodal/input/article-b.jpg" },
+      { type: "text", text: "Compare the two newspaper articles. Which one is older?" },
+    ] satisfies HistoryContentPart[],
   },
 ];
 ```
@@ -92,6 +86,6 @@ for await (const token of result.tokenStream) {
 process.stdout.write("\n");
 ```
 
-The `attachments` array grows by one entry per extra image; the history itself still has one entry for that turn. `completion()` and `result.tokenStream` don't change based on how many images are attached.
+The `content` array grows by one part per extra image, and the history still has one entry for that turn. You run `completion()` and read `result.tokenStream` as before.
 
-> Note: multimodal assistants use `modelConfig.projectionModelSrc`, not `modelConfig.lora`. The two are unrelated options.
+> Note: multimodal models take `modelConfig.projectionModelSrc`. The `modelConfig.lora` option is unrelated to images.

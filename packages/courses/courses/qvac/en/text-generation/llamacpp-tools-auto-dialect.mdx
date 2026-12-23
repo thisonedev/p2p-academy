@@ -13,7 +13,7 @@ tests:
     description: 'Iterates result.toolCallStream and branches on evt.type === "toolCall"'
     pattern: "toolCallStream[\\s\\S]{0,200}event\\.type|toolCallStream[\\s\\S]{0,200}evt\\.type"
 hints:
-  - "loadModel({ modelSrc, modelType: 'llamacpp-completion', modelConfig: { ctx_size: 4096, tools: true } }) brings in any tool-capable GGUF. The SDK infers the tool-call format from the model name/path. Qwen3.5/3.6, Gemma4, GPT-OSS, DeepSeek V3.2/V4, LFM all work without a toolDialect override."
+  - "loadModel({ modelSrc, modelType: 'llamacpp-completion', modelConfig: { ctxSize: 4096, tools: true } }) brings in any tool-capable GGUF. The SDK infers the tool-call format from the model name/path. Qwen3.5/3.6, Gemma4, GPT-OSS, DeepSeek V3.2/V4, LFM all work without a toolDialect override."
   - "completion({ modelId, history, stream: true, tools }) returns { tokenStream, toolCallStream, toolCalls, ... }. Drain tokenStream and toolCallStream in parallel with Promise.all; the token stream produces text, the tool-call stream emits { type: 'toolCall', call: { name, arguments } } events."
   - "result.toolCalls is a Promise<ToolCall[]> that resolves after both streams drain. Use it to get the final list of calls and dispatch them."
 expectedOutput:
@@ -67,7 +67,7 @@ Turn on tool calling with `tools: true` in `modelConfig`:
 const modelId = await loadModel({
   modelSrc,
   modelType: "llamacpp-completion",
-  modelConfig: { ctx_size: 4096, tools: true },
+  modelConfig: { ctxSize: 4096, tools: true },
 });
 ```
 
@@ -127,7 +127,7 @@ await Promise.all([tokensTask, toolsTask]);
 
 Each `toolCall` event has `evt.call.name` and `evt.call.arguments`. The arguments are already parsed into a JS object; pass them straight to the matching function.
 
-After both streams finish, read `result.toolCalls` for the full list of tool calls and print the summary:
+After both streams finish, we read the full list of tool calls from `result.toolCalls`:
 
 ```ts
 const toolCalls: ToolCall[] = await result.toolCalls;

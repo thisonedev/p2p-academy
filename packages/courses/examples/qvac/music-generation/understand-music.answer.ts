@@ -18,7 +18,7 @@ const modelId = await loadModel({
     lmModelSrc: AUDIOGEN_ACESTEP_5HZ_LM_0_6B_Q8_0,
     ditModelSrc: AUDIOGEN_ACESTEP_V15_TURBO_Q4_K_M,
     vaeModelSrc: AUDIOGEN_VAE_BF16,
-    useGPU: true,
+    useGpu: true,
   },
 });
 
@@ -34,7 +34,7 @@ for await (const progress of run.progressStream) {
 
 const description = await run.description;
 console.log(`▸ Caption: ${description.caption}`);
-console.log(`▸ ${description.bpm} BPM, ${description.keyscale}, ${description.timesignature}`);
+console.log(`▸ ${description.bpm} BPM, ${description.keyScale}, ${description.timeSignature}`);
 console.log(`▸ Vocal language: ${description.vocalLanguage}`);
 console.log(`▸ Estimated duration: ${description.duration.toFixed(1)} s`);
 console.log(`▸ Recovered ${description.audioCodes.length} semantic codes`);

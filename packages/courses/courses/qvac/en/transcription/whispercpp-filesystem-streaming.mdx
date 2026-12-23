@@ -13,7 +13,7 @@ tests:
     description: 'Iterates the session and pushes TranscribeSegment objects'
     pattern: "for\\s+await\\s*\\(\\s*const\\s+\\w+\\s+of\\s+session"
 hints:
-  - "loadModel({ modelSrc: WHISPER_TINY, modelConfig: { vadModelSrc: VAD_SILERO_5_1_2, audio_format: 'f32le', strategy: 'greedy', n_threads: 4, language: 'en', no_timestamps: true, suppress_blank: true, suppress_nst: true, temperature: 0.0, vad_params: { threshold: 0.6, min_speech_duration_ms: 250, min_silence_duration_ms: 500, max_speech_duration_s: 15.0, speech_pad_ms: 200 } } }) pulls Whisper with its VAD already configured."
+  - "loadModel({ modelSrc: WHISPER_TINY, modelConfig: { vadModelSrc: VAD_SILERO_5_1_2, audioFormat: 'f32le', strategy: 'greedy', threads: 4, language: 'en', noTimestamps: true, suppressBlank: true, suppressNst: true, temperature: 0.0, vadParams: { threshold: 0.6, minSpeechDurationMs: 250, minSilenceDurationMs: 500, maxSpeechDurationS: 15.0, speechPadMs: 200 } } }) pulls Whisper with its VAD already configured."
   - "Spawn ffmpeg with `-i <audio> -ar 16000 -ac 1 -sample_fmt flt -f f32le pipe:1`. Hook ffmpeg.stdout.on('data', (chunk) => { for (...) session.write(chunk) }) so 100 ms chunks of PCM go into the session. Listen for ffmpeg's `close` event, then call session.end() to drain the buffer."
   - "Iterate the session with for await. Each value it emits is a TranscribeSegment with text, startMs, endMs, id, and append. Log `[N] [start → end] (id=…, append=…) text` per segment and join the trimmed texts at the end."
 expectedOutput:
@@ -47,7 +47,7 @@ questions:
 
 The mic lesson fed Whisper from `startMicrophone()`. A WAV file already on disk can drive that duplex session too. The only difference is who supplies the PCM bytes. ffmpeg takes the producer role here: its `-ar 16000 -ac 1 -sample_fmt flt -f f32le` conversion matches the mic path's, except it points at a file instead of the OS default input.
 
-The file path keeps the mic lesson's Whisper and Silero checkpoints, so the model config barely changes. `audio_format: "f32le"` matches the mic lesson because the ffmpeg subprocess writes 32-bit float mono 16 kHz PCM to its stdout, and that's exactly what the write side expects:
+The file path keeps the mic lesson's Whisper and Silero checkpoints, so the model config barely changes. `audioFormat: "f32le"` matches the mic lesson because the ffmpeg subprocess writes 32-bit float mono 16 kHz PCM to its stdout, and that's exactly what the write side expects:
 
 ```ts
 const modelId = await loadModel({
@@ -56,7 +56,7 @@ const modelId = await loadModel({
 });
 ```
 
-`WHISPER_TINY_F32LE_LOAD_CONFIG` holds the VAD-and-format defaults in one block: `vadModelSrc` for Silero, `audio_format: "f32le"` to match ffmpeg's stdout, and the `vad_params` block that sets when to commit segments. The dup session emits the segments as the VAD finalizes them.
+`WHISPER_TINY_F32LE_LOAD_CONFIG` holds the VAD-and-format defaults in one block: `vadModelSrc` for Silero, `audioFormat: "f32le"` to match ffmpeg's stdout, and the `vadParams` block that sets when to commit segments. The dup session emits the segments as the VAD finalizes them.
 
 With the checkpoints loaded, `transcribeStream()` opens the duplex path with metadata enabled, so every segment includes timing and the append state. The session call is:
 

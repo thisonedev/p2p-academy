@@ -19,7 +19,7 @@ tests:
     description: 'Writes the audio.pcm bytes as a WAV file with createWav'
     pattern: "createWav|writeFileSync[\\s\\S]{0,80}\\.wav"
 hints:
-  - "loadModel({ modelType: 'audiogen', modelConfig: { textEncModelSrc, lmModelSrc, ditModelSrc, vaeModelSrc, useGPU: true, inferenceSteps: 8 } }) pulls the four ACE-Step models from the QVAC registry descriptors exported by @qvac/sdk. Import the AUDIOGEN_* constants instead of using direct HuggingFace URLs; the ACE-Step repository requires authentication for those files."
+  - "loadModel({ modelType: 'audiogen', modelConfig: { textEncModelSrc, lmModelSrc, ditModelSrc, vaeModelSrc, useGpu: true, inferenceSteps: 8 } }) pulls the four ACE-Step models from the QVAC registry descriptors exported by @qvac/sdk. Import the AUDIOGEN_* constants instead of using direct HuggingFace URLs; the ACE-Step repository requires authentication for those files."
   - "audioGen({ modelId, caption, lyrics: '[Instrumental]', seed: 42, duration: 10 }) returns a run with progressStream, audio (Promise<{ pcm, sampleRate, channels, bitsPerSample }>), and stats. Drain progressStream with for await to log stage/step/total; await run.audio and run.stats with Promise.all to overlap the two awaits."
   - "Wrap the raw PCM bytes in a 44-byte WAV header with createWav(pcm, sampleRate, channels, bitsPerSample), then writeFileSync the result. sampleRate / channels / bitsPerSample come from the audio object, not from any constant."
 expectedOutput:
@@ -41,14 +41,14 @@ questions:
   - id: why-usegpu-speeds-up-audiogen
     text: "How does running the `DiT` stage's denoising passes on GPU differ from CPU when it comes to speed?"
     answers:
-      - text: "`useGPU` changes the audio's sample rate and channel count."
+      - text: "`useGpu` changes the audio's sample rate and channel count."
         correct: false
-        feedback: "Think about whether `useGPU` affects inference speed, or output format."
-      - text: "The `DiT` stage runs eight denoising passes through a transformer on every call, and that's the slow stage; `useGPU` controls whether those passes run on GPU or CPU."
+        feedback: "Think about whether `useGpu` affects inference speed, or output format."
+      - text: "The `DiT` stage runs eight denoising passes through a transformer on every call, and that's the slow stage; `useGpu` controls whether those passes run on GPU or CPU."
         correct: true
-      - text: "`useGPU` only affects the text encoder stage, which is the fastest part of the process."
+      - text: "`useGpu` only affects the text encoder stage, which is the fastest part of the process."
         correct: false
-        feedback: "Check which stage is described as the slow one, and what `useGPU` controls there."
+        feedback: "Check which stage is described as the slow one, and what `useGpu` controls there."
   - id: why-promise-all-for-audio-stats
     text: "Why does `Promise.all([run.audio, run.stats])` save time over two sequential awaits?"
     answers:
@@ -76,13 +76,13 @@ const modelId = await loadModel({
     lmModelSrc: AUDIOGEN_ACESTEP_5HZ_LM_0_6B_Q8_0,
     ditModelSrc: AUDIOGEN_ACESTEP_V15_TURBO_Q4_K_M,
     vaeModelSrc: AUDIOGEN_VAE_BF16,
-    useGPU: true,
+    useGpu: true,
     inferenceSteps: 8,
   },
 });
 ```
 
-The slow stage is the V15 Turbo DiT. It does eight denoising passes through a transformer every time you invoke `audioGen`. `useGPU: true` runs those passes on the GPU; without it the SDK runs them on the CPU instead.
+The slow stage is the V15 Turbo DiT. It does eight denoising passes through a transformer every time you invoke `audioGen`. `useGpu: true` runs those passes on the GPU; without it the SDK runs them on the CPU instead.
 
 The turbo default is eight inference steps: lower is faster and noisier, higher is slower and cleaner. With the four checkpoints loaded under one `modelId`, `audioGen` sends the caption to ACE-Step and returns a run with progress, audio, and stats:
 

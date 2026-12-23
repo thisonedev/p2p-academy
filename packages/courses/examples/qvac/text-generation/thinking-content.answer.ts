@@ -3,7 +3,7 @@ import { loadModel, completion, QWEN3_600M_INST_Q4 } from "@qvac/sdk";
 async function main() {
   const modelId = await loadModel({
     modelSrc: QWEN3_600M_INST_Q4,
-    modelConfig: { ctx_size: 4096 },
+    modelConfig: { ctxSize: 4096 },
   });
 
   const result = completion({

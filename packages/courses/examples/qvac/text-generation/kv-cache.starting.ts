@@ -3,7 +3,7 @@ import { loadModel, completion, unloadModel, LLAMA_3_2_1B_INST_Q4_0 } from "@qva
 async function main() {
   const modelId = await loadModel({
     modelSrc: LLAMA_3_2_1B_INST_Q4_0,
-    modelConfig: { device: "gpu", ctx_size: 2048 },
+    modelConfig: { device: "gpu", ctxSize: 2048 },
   });
 
   const history: Array<{ role: string; content: string }> = [

@@ -58,6 +58,6 @@ const multimodalId = await loadModel({
 console.log("multimodalId:", multimodalId);
 ```
 
-`multimodalId` looks like any other `modelId`, but `completion()` treats `attachments` on history messages differently. The next two lessons cover how.
+`multimodalId` looks like any other `modelId`, but with it `completion()` accepts image parts in the `content` of history messages. The next two lessons cover how.
 
 > Note: the two constants have to come from the same model family. `SMOLVLM2` pairs with `MMPROJ_SMOLVLM2`. Mixing an LLM constant with the wrong projector (or a non-multimodal LLM with a projector) produces nonsense output.
