@@ -14,7 +14,7 @@ const result = await decide({
     department: {
       type: "choice",
       instructions: "Which team should handle this ticket?",
-      criteria: ["billing", "technical"],
+      criteria: { billing: "Payments and refunds", technical: "Bugs and outages" },
     },
     urgency: {
       type: "score",
