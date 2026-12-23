@@ -35,8 +35,8 @@ const COURSE_ALLOWLIST_PATH = path.join(__dirname, 'course-allowlist.json');
 
 const ALLOWLIST_FILE = 'sandbox-allowlist.json';
 
-// QVAC's worker RPC socket lives under the child's TMPDIR; sun_path caps
-// that path at 104 bytes, so the run dir must leave room for the name.
+// A unix socket under the child's TMPDIR has its whole path capped at 104 bytes
+// by sun_path, so the run dir must leave room for a name.
 const SOCKET_PATH_MAX = 104;
 const SOCKET_NAME_RESERVE = 44;
 const RUN_DIR_PREFIX = 'ta-';
@@ -49,7 +49,7 @@ const SYSTEM_BIN_DIRS = process.platform === 'win32'
   : ['/usr/bin', '/bin', '/usr/sbin', '/sbin'];
 
 /**
- * Per-run scratch directory: the child's only writable temp, holding a unix socket.
+ * Per-run scratch directory: the child's only writable temp.
  * @returns {string}
  */
 function makeRunDir() {
@@ -82,7 +82,7 @@ function cachedModelFiles() {
 }
 
 /**
- * Refuse a run directory too short for a unix socket, for a clear error here rather than an opaque EINVAL from the SDK.
+ * Refuse a run directory too short for a unix socket, for a clear error here rather than an opaque EINVAL later.
  * @param {string} runDir
  */
 function assertSocketRoom(runDir) {
@@ -91,7 +91,7 @@ function assertSocketRoom(runDir) {
   if (room >= SOCKET_NAME_RESERVE) return;
   throw new Error(
     `sandbox.wrapSpawn: run directory leaves ${room} bytes for a unix socket, ` +
-      `need ${SOCKET_NAME_RESERVE}. QVAC opens its worker socket in the child's ` +
+      `need ${SOCKET_NAME_RESERVE}. The run directory is the child's ` +
       `TMPDIR and sun_path caps the path at ${SOCKET_PATH_MAX} bytes: ${runDir}`,
   );
 }
@@ -328,14 +328,16 @@ function appendExtraExec(cap, paths, regexes = []) {
 
 /**
  * @param {Capability} cap
- * @param {{ bareRuntimeBinPath?: string | null }} [options]
+ * @param {{ bareRuntimeBinPath?: string | null, sdkBareBinPath?: string | null }} [options]
  * @returns {{ cap: Capability, bareBin: string | null }}
  */
 function injectBareExec(cap, options = {}) {
-  const { ensureBareExecutable } = require('../../shared/bare-bin.cjs');
+  const { ensureBareExecutable, resolveSdkBareBin } = require('../../shared/bare-bin.cjs');
   const bareBin = ensureBareExecutable(options.bareRuntimeBinPath ?? null);
-  if (!bareBin) return { cap, bareBin: null };
-  return { cap: appendExtraExec(cap, [bareBin]), bareBin };
+  // A caller inside the Bare worker passes it in; a Node caller resolves it here.
+  const sdkBareBin = options.sdkBareBinPath ?? resolveSdkBareBin();
+  const bins = [bareBin, sdkBareBin].filter((bin) => typeof bin === 'string');
+  return { cap: bins.length > 0 ? appendExtraExec(cap, bins) : cap, bareBin };
 }
 
 /**

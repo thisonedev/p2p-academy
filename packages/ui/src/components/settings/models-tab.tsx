@@ -1,27 +1,11 @@
 'use client';
 
-import { Database } from 'lucide-react';
 import { isAiBotModel } from '../lesson/ai-bot-models.js';
 import { Card } from '../ui/card.js';
 import { AiBotSection } from './ai-bot-section.js';
 import { QvacModelsSection } from './qvac-models-section.js';
-import { SelectModelButton } from './settings-models.js';
 import { formatGb } from '@academy/constants';
 import type { SettingsModels } from './use-settings-models.js';
-
-const RAG_INDEX_BACKEND_OPTIONS: { value: 'turbovec' | 'hyperdb'; label: string; description: string }[] = [
-  {
-    value: 'turbovec',
-    label: 'TurboVec',
-    description: "Stores the workspace vectors in a TurboVec index. Needs an embedding size that's a multiple of 8, up to 1024.",
-  },
-  {
-    value: 'hyperdb',
-    label: 'HyperDB',
-    description: 'Stores the workspace vectors in a HyperDB index. The default; works with any embedding size.',
-  },
-];
-
 
 /** The Settings page's Models tab. */
 export function ModelsTab({ m }: { m: SettingsModels }) {
@@ -45,7 +29,6 @@ export function ModelsTab({ m }: { m: SettingsModels }) {
 
       <StorageSummary m={m} />
       <AiBotSection m={m} />
-      <PlaygroundSettingsSection m={m} />
       <QvacModelsSection m={m} />
     </Card>
   );
@@ -119,49 +102,5 @@ function StorageSummary({ m }: { m: SettingsModels }) {
         </span>
       </div>
     </div>
-  );
-}
-
-function PlaygroundSettingsSection({ m }: { m: SettingsModels }) {
-  const { ragIndexBackend, pendingRagIndexBackend, changeRagIndexBackend } = m;
-  return (
-    <section className="mb-6 rounded-lg border border-canvas-border bg-canvas p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-primary/40 bg-primary/15 text-primary">
-          <Database className="size-4" />
-        </div>
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-canvas-foreground">Playground settings</h2>
-          <p className="mt-1 text-sm text-canvas-muted-foreground">Configuration for playground nodes.</p>
-        </div>
-      </div>
-      <div className="mt-4 rounded-md border border-canvas-border bg-canvas-muted px-3 py-2.5">
-        <p className="text-sm font-medium text-canvas-foreground">RAG search index</p>
-        <p className="mt-0.5 text-xs text-canvas-muted-foreground">
-          The index the Search documents node writes new workspaces to. A change here applies after the app
-          restarts.
-        </p>
-        <div className="mt-2 space-y-1.5">
-          {RAG_INDEX_BACKEND_OPTIONS.map((opt) => (
-            <div
-              key={opt.value}
-              className="flex items-center gap-3 rounded-md border border-canvas-border bg-canvas px-2.5 py-2"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-canvas-foreground">{opt.label}</p>
-                <p className="mt-0.5 text-xs text-canvas-muted-foreground">{opt.description}</p>
-              </div>
-              <SelectModelButton
-                active={ragIndexBackend === opt.value}
-                busy={pendingRagIndexBackend === opt.value}
-                disabled={pendingRagIndexBackend !== null || ragIndexBackend === null}
-                label={opt.label}
-                onSelect={() => void changeRagIndexBackend(opt.value)}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }

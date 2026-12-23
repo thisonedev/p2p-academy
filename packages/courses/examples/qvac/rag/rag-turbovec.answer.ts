@@ -1,4 +1,4 @@
-import { createVectorIndex, embed, loadModel, loadVectorIndex, unloadModel, GTE_LARGE_FP16, VectorIndexStorage } from "@qvac/sdk";
+import { createVectorIndex, embed, embedBatch, loadModel, loadVectorIndex, unloadModel, GTE_LARGE_FP16, VectorIndexStorage } from "@qvac/sdk";
 
 const query = process.argv[2] || "Which moon has methane rain and lakes?";
 console.log(`▸ Query: "${query}"`);
@@ -14,7 +14,7 @@ const texts = [...documents.values()];
 
 const modelId = await loadModel({ modelSrc: GTE_LARGE_FP16 });
 
-const { embedding: vectors } = await embed({ modelId, text: texts });
+const { embedding: vectors } = await embedBatch({ modelId, inputs: texts });
 const index = await createVectorIndex({
   dim: vectors[0]!.length,
   storage: VectorIndexStorage.TURBOVEC_Q4,

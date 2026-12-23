@@ -1878,7 +1878,7 @@ function requiredArgs(source) {
   for (const m of source.matchAll(/(?:const|let)\s*\[([^\]]+)\]\s*=\s*process\.argv\.slice\(2\)/g)) {
     for (const part of m[1].split(',')) {
       const p = part.trim();
-      if (p && !p.includes('=')) out.push(p);
+      if (/^[A-Za-z_$][\w$]*$/.test(p)) out.push(p);
     }
   }
   const isModel = (name) => /gguf|model/i.test(name) || new RegExp(`[Ss]rc\\s*:\\s*${name}\\b`).test(source);

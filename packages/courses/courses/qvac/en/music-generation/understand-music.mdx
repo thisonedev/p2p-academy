@@ -17,7 +17,7 @@ tests:
     pattern: "audioCodes\\.length"
 hints:
   - "audioUnderstand({ modelId, sourceAudio: sourcePath, seed: 11 }) describes the lo-fi loop. Drain run.progressStream with a for await loop."
-  - "const description = await run.description resolves to an object with caption, bpm, keyscale, timesignature, vocalLanguage, duration and audioCodes."
+  - "const description = await run.description resolves to an object with caption, bpm, keyScale, timeSignature, vocalLanguage, duration and audioCodes."
   - "Log description.audioCodes.length to see how many semantic codes the engine recovered."
 expectedOutput:
   - "▸ Caption:"
@@ -73,7 +73,7 @@ Instead of `audio`, the result holds a `description` promise. Once it resolves, 
 ```ts
 const description = await run.description;
 console.log(`▸ Caption: ${description.caption}`);
-console.log(`▸ ${description.bpm} BPM, ${description.keyscale}, ${description.timesignature}`);
+console.log(`▸ ${description.bpm} BPM, ${description.keyScale}, ${description.timeSignature}`);
 console.log(`▸ Vocal language: ${description.vocalLanguage}`);
 console.log(`▸ Estimated duration: ${description.duration.toFixed(1)} s`);
 console.log(`▸ Recovered ${description.audioCodes.length} semantic codes`);

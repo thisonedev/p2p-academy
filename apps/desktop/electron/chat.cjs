@@ -293,7 +293,7 @@ async function loadModelFile(filename) {
   const spaceCheck = await checkDiskSpace([CHAT_PRESETS[filename]]);
   if (!spaceCheck.ok) throw new Error(spaceCheck.message);
   const memoryCheck = await checkMemoryFit([
-    { modelSrc, modelConfig: { ctx_size: MODEL_CTX_SIZE } },
+    { modelSrc, modelConfig: { ctxSize: MODEL_CTX_SIZE } },
   ]);
   if (!memoryCheck.ok) throw new Error(memoryCheck.message);
   emitLoadProgress({ modelName: filename, loaded: 0, total: 0 });
@@ -341,7 +341,7 @@ async function loadModelFile(filename) {
   const attemptLoad = () => {
     const op = sdk.loadModel(withFallbackSrc({
       modelSrc,
-      modelConfig: { ctx_size: ctxSize },
+      modelConfig: { ctxSize: ctxSize },
       onProgress: (p) => {
         // The SDK's modelProgress event uses `downloaded`, not `loaded`.
         if (p && typeof p.downloaded === 'number' && typeof p.total === 'number') {
@@ -473,7 +473,7 @@ function stripTurnRecap(text) {
 }
 
 function approxContextWindow(filename) {
-  // The addon honours the ctx_size ensureLoaded asks for. Measured against the
+  // The addon honours the ctxSize ensureLoaded asks for. Measured against the
   // 0.6B, 1.7B and 4B presets: each answered a 3.8k-token prompt, and 4.8k
   // overflowed at exactly `max context tokens 4096`. Nothing in the SDK reports
   // the window back, so the value we set is the only one to go on.
@@ -742,7 +742,7 @@ async function verify({ code, tests, lessonKey, lessonReference, answer, modelHi
         history,
         stream: true,
         captureThinking: false,
-        generationParams: { predict: predictBudget, temp: 0.2 },
+        generationParams: { predict: predictBudget, temperature: 0.2 },
       });
       cancelOnAbort(sdk, controller.signal, result);
       for await (const event of result.events) {
@@ -934,7 +934,7 @@ async function runSecurityScan({ code, lessonKey, lessonReference, modelHint, ti
       history,
       stream: true,
       captureThinking: false,
-      generationParams: { predict: predictBudget, temp: 0.2 },
+      generationParams: { predict: predictBudget, temperature: 0.2 },
     });
     cancelOnAbort(sdk, controller.signal, result);
     for await (const event of result.events) {

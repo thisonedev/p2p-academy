@@ -1,13 +1,13 @@
 'use strict';
 
-// Bundled 3-class MobileNetV3 classifier (@qvac/classification-ggml ships its
-// own weights, no registry download): food / report / other.
+// 3-class MobileNetV3 classifier from the model registry: food / report / other.
 
 const { createLazyModel } = require('./media-models.cjs');
 
 const lazy = createLazyModel({
   label: 'classify',
-  buildLoadArgs: () => ({ modelType: 'ggml-classification' }),
+  registryKeys: ['MOBILENETV3_3CLASS_V3_FP16'],
+  buildLoadArgs: (sdk) => ({ modelSrc: sdk.MOBILENETV3_3CLASS_V3_FP16, modelType: 'ggml-classification' }),
 });
 
 function bufferFromDataUrl(dataUrl) {

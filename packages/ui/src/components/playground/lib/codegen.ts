@@ -115,7 +115,7 @@ async function ensureChatModel(modelConst) {
   if (currentChatModelId) return currentChatModelId;
   const modelSrc = sdk[modelConst];
   if (!modelSrc) throw new Error(\`@qvac/sdk does not export \${modelConst} in this build\`);
-  currentChatModelId = await sdk.loadModel({ modelSrc, modelConfig: { ctx_size: 4096 } });
+  currentChatModelId = await sdk.loadModel({ modelSrc, modelConfig: { ctxSize: 4096 } });
   return currentChatModelId;
 }
 async function askAgent(task) {

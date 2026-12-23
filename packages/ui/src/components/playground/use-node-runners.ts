@@ -265,12 +265,12 @@ export function useNodeRunners(setEntries: Dispatch<SetStateAction<ConsoleEntry[
     );
   };
 
-  // Real vector search (chunk + embed + ragSearch), not ask-doc's whole-document
-  // prompt stuffing. No chat-model fallback: a wrong answer dressed up as a
+  // Vector search (chunk + embed + compare), unlike ask-doc, which puts the
+  // whole document in the prompt. No chat-model fallback: a wrong answer dressed up as a
   // real search result would be worse than a plain "not available" here.
   const searchDocumentsNode = useCallback(
     async (documents: string[], query: string): Promise<string> => {
-      // ragSearch doesn't stream, so there's no partial content to show while
+      // The search doesn't stream, so there's no partial content to show while
       // it runs: the bubble is only added once the final text is ready, in
       // one appendEntry call. appendEntry closes the node's "Searching the
       // documents" stage as it adds the bubble, which puts the stage's ✓ line

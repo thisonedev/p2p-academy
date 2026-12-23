@@ -91,7 +91,7 @@ await progressTask;
 Now for the three controls: pause, resume, and cancel. Pause, fire from a callback once training is rolling so the trainer sees it before the run ends:
 
 ```ts
-if (!pauseRequested && tick.global_steps >= 4) {
+if (!pauseRequested && tick.globalSteps >= 4) {
   pauseRequested = true;
   pauseResultPromise = finetune({ operation: "pause", modelId });
 }

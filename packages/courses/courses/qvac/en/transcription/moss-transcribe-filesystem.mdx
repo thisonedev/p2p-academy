@@ -13,7 +13,7 @@ tests:
     description: 'Reads the speaker label from each segment'
     pattern: "segment\\.speaker\\b"
 hints:
-  - "Load MOSS_TRANSCRIBE_DIARIZE_Q8_0 with modelType: 'moss-transcribe' and modelConfig: { maxThreads: 4, useGPU: false }."
+  - "Load MOSS_TRANSCRIBE_DIARIZE_Q8_0 with modelType: 'moss-transcribe' and modelConfig: { threads: 4, useGpu: false }."
   - "transcribe({ modelId, audioChunk: audioFilePath, metadata: true, maxNewTokens: 0 }) resolves to an array of segments."
   - "Loop over the segments and log segment.startMs, segment.endMs, segment.speaker and segment.text."
 expectedOutput:
@@ -70,8 +70,8 @@ Earlier in the chapter, we needed two models for this. Sortformer found the spea
 
 MOSS loads with its own model type, `moss-transcribe`. The Q8_0 checkpoint is about 980 MB. The registry also has F16 and Q5_0 variants. `modelConfig` takes two settings:
 
-- `maxThreads` - sets the number of CPU threads, and `0` lets the engine choose.
-- `useGPU` - turns on the linked GPU backend, including Metal. It defaults to `false`.
+- `threads` - sets the number of CPU threads, and `0` lets the engine choose.
+- `useGpu` - turns on the linked GPU backend, including Metal. It defaults to `false`.
 
 We give MOSS four CPU threads and turn off the GPU:
 
@@ -80,8 +80,8 @@ const modelId = await loadModel({
   modelType: "moss-transcribe",
   modelSrc: MOSS_TRANSCRIBE_DIARIZE_Q8_0,
   modelConfig: {
-    maxThreads: 4,
-    useGPU: false,
+    threads: 4,
+    useGpu: false,
   },
 });
 console.log(`▸ MOSS model loaded with ID: ${modelId}`);

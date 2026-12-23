@@ -10,7 +10,7 @@ console.log("▸ Loading MOSS-SoundEffect...");
 const modelId = await loadModel({
   modelSrc: AUDIOGEN_MOSS_SFX_V2_Q8_0.src,
   modelType: "tts-ggml",
-  modelConfig: { ttsEngine: "moss-sfx", useGPU: true, seed: 42 },
+  modelConfig: { ttsEngine: "moss-sfx", useGpu: true, seed: 42 },
 });
 console.log(`▸ Model loaded: ${modelId}`);
 

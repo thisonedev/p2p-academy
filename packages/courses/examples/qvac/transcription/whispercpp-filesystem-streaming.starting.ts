@@ -13,20 +13,20 @@ const CHUNK_SIZE = Math.floor(0.1 * SAMPLE_RATE) * BYTES_PER_SAMPLE;
 
 const WHISPER_TINY_F32LE_LOAD_CONFIG = {
   vadModelSrc: VAD_SILERO_5_1_2,
-  audio_format: "f32le",
+  audioFormat: "f32le",
   strategy: "greedy",
-  n_threads: 4,
+  threads: 4,
   language: "en",
-  no_timestamps: true,
-  suppress_blank: true,
-  suppress_nst: true,
+  noTimestamps: true,
+  suppressBlank: true,
+  suppressNst: true,
   temperature: 0.0,
-  vad_params: {
+  vadParams: {
     threshold: 0.6,
-    min_speech_duration_ms: 250,
-    min_silence_duration_ms: 500,
-    max_speech_duration_s: 15.0,
-    speech_pad_ms: 200,
+    minSpeechDurationMs: 250,
+    minSilenceDurationMs: 500,
+    maxSpeechDurationS: 15.0,
+    speechPadMs: 200,
   },
 } as const;
 

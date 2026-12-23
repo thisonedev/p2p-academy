@@ -1,69 +1,79 @@
 ---
-title: "Delete documents from a RAG workspace"
-sourceExample: "packages/sdk/examples/rag/rag-hyperdb/workspaces.ts"
+title: 'Delete documents from a namespace'
+sourceExample: "packages/rag/examples/quickstart.ts"
 platforms: ['node']
 tests:
-  - id: calls-ragdelete-with-ids
-    description: Calls ragDeleteEmbeddings with workspace and ids
-    pattern: "ragDeleteEmbeddings\\s*\\(\\s*\\{[^}]*workspace[^}]*ids"
-  - id: collects-ids
-    description: Collects fulfilled ids from ragIngest.processed
-    pattern: "ingest\\.processed|processed\\.filter"
+  - id: counts-before
+    description: 'Searches before and after deleting'
+    pattern: 'search\s*\(\s*\)[\s\S]*?deleteDocuments[\s\S]*?search\s*\(\s*\)'
+  - id: deletes-by-id
+    description: 'Calls deleteDocuments() with documentIds'
+    pattern: 'deleteDocuments\s*\(\s*\{[^}]*documentIds'
 hints:
-  - "ragDeleteEmbeddings takes { workspace, ids: string[] }. The editor prefills the ingest + ids collection; the new piece is the delete call."
-  - "The ids argument is an array. Pass one or many. The operation is idempotent; deleting an id that doesn't exist is a no-op."
-  - "After deleting, ragSearch returns fewer results. Use a search to confirm the deletion took effect."
+  - 'search() in the starting file returns up to 5 matches from the namespace.'
+  - 'rag.deleteDocuments({ namespace, documentIds: ["doc-1"] }) removes the document and its chunks.'
+  - 'The result has a deleted array.'
 expectedOutput:
-  - "▸ Before delete:"
-  - "matches"
-  - "▸ Deleted embedding"
-  - "▸ After delete:"
+  - '▸ Before delete: 3 matches'
+  - '▸ Deleted 1 document'
+  - '▸ After delete: 2 matches'
 questions:
-  - id: why-index-size-unchanged
-    text: "After `ragDeleteEmbeddings` removes a document, why might the on-disk index file stay the same size?"
+  - id: unknown-id
+    text: 'What happens when `documentIds` includes an id that is not stored?'
     answers:
-      - text: "Deletion only hides documents from `ragSearch` results and never touches storage at all."
+      - text: 'The whole request fails and nothing is deleted.'
         correct: false
-        feedback: "Check what a later `ragReindex` eventually does to the index size."
-      - text: "Deletion skips the removed ids on search but doesn't shrink the index file until `ragReindex` runs."
+        feedback: 'Re-read the sentence about unknown ids.'
+      - text: 'It is ignored.'
         correct: true
-      - text: "`ragDeleteEmbeddings` silently fails and doesn't remove anything."
+      - text: 'Another document is deleted in its place.'
         correct: false
-        feedback: "Think about what the before and after search counts show in the expected output."
-  - id: delete-already-deleted-id
-    text: "What happens if `ragDeleteEmbeddings` is called with an id that's already been removed?"
+        feedback: 'A delete only touches the ids you name.'
+  - id: disk
+    text: 'Right after a delete, what is true about the disk space?'
     answers:
-      - text: "It fails because the id can no longer be found."
+      - text: 'The old data still takes up space until you run `rag.compact()`.'
+        correct: true
+      - text: 'The folder shrinks by the size of the document.'
         correct: false
-        feedback: "Re-read what idempotent means for this call, described in the concept paragraph."
-      - text: "It deletes the next document in the workspace instead."
+        feedback: 'Check the note about the storage log.'
+      - text: 'The whole namespace is rewritten smaller.'
         correct: false
-        feedback: "Think about whether `ragDeleteEmbeddings` substitutes anything for a missing id, or just ignores it."
-      - text: "Nothing breaks; `ragDeleteEmbeddings` is idempotent and treats a missing id as a no-op."
+        feedback: 'A delete does not rewrite what is already stored.'
+  - id: reuse-id
+    text: 'You ingest `doc-1` again after deleting it. What happens?'
+    answers:
+      - text: 'It is refused, because the id was used before.'
+        correct: false
+        feedback: 'Consider whether a deleted id is still taken.'
+      - text: 'The old text reappears instead of the new one.'
+        correct: false
+        feedback: 'What does `ingest` store?'
+      - text: 'It is stored as a new version of that document.'
         correct: true
 ---
 
-The previous lessons added documents to a workspace. This one removes them.
+So far, we've only added to the store, but some text becomes outdated and shouldn't appear in search results. For that case, `@qvac/rag` has a method called `deleteDocuments()`. It takes a namespace and a list of `documentIds`, then removes those documents together with their chunks.
 
-`ragDeleteEmbeddings({ workspace, ids })` takes the workspace name and a list of ids to remove. The ids are read from the `processed` array returned by `ragIngest`. The editor prefills the ingest step and the id collection; the new piece is the search + delete + re-search flow.
-
-Without a baseline, the second search is just a number. Counting search results before the delete would look as follows:
+Our starting file already stores three sentences about machine learning and defines a `search()` helper to query them. Before deleting anything, we count the matches this helper finds:
 
 ```ts
-const before = await ragSearch({ modelId, workspace, query: "machine learning", topK: 5 });
-console.log(`▸ Before delete: ${before.length} matches`);
+console.log(`▸ Before delete: ${(await search()).length} matches`);
 ```
 
-Now the delete. `ragDeleteEmbeddings({ workspace, ids })` removes each id in the list, and it's idempotent: passing an id that doesn't exist is a no-op. In code, that looks like:
+Next, we pass `doc-1` to `deleteDocuments()`. The `deleted` array it returns lists what was removed:
 
 ```ts
-await ragDeleteEmbeddings({ workspace, ids: [ids[0]!] });
-console.log(`▸ Deleted embedding ${ids[0]}`);
-
-const after = await ragSearch({ modelId, workspace, query: "machine learning", topK: 5 });
-console.log(`▸ After delete: ${after.length} matches`);
+const { deleted } = await rag.deleteDocuments({ namespace, documentIds: ["doc-1"] });
+console.log(`▸ Deleted ${deleted.length} document`);
 ```
 
-`ids` is `string[]`. Pass one entry to delete a single document, or several to delete them in one go. After the delete, the workspace's index is updated. `ragSearch` returns one fewer result on the next run. If you're running repeated delete + ingest cycles, follow up with `ragReindex` after a few hundred writes to keep scores tight.
+A second `search()` finds 2 matches instead of 3:
 
-> Note: `ragDeleteEmbeddings` removes the documents but doesn't shrink the on-disk index until you reindex. The next `ragSearch` skips the deleted ids, but the index file still occupies the original size until `ragReindex` runs.
+```ts
+console.log(`▸ After delete: ${(await search()).length} matches`);
+```
+
+An id that isn't in the namespace is ignored, which makes it safe to pass a list where some entries are already gone.
+
+> Note: deleting frees no disk space right away, since the store only appends. To clear the old blocks, run `rag.compact()`.

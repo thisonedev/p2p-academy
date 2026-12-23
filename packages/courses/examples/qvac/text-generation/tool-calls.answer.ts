@@ -4,7 +4,7 @@ import { z } from "zod";
 async function main() {
   const modelId = await loadModel({
     modelSrc: QWEN3_1_7B_INST_Q4,
-    modelConfig: { ctx_size: 4096, tools: true },
+    modelConfig: { ctxSize: 4096, tools: true },
   });
 
   const weatherSchema = z.object({

@@ -13,7 +13,7 @@ const modelSrc = process.argv[2] ?? QWEN3_5_0_8B_MULTIMODAL_Q8_0;
 const modelId = await loadModel({
   modelSrc,
   modelType: "llamacpp-completion",
-  modelConfig: { ctx_size: 4096, tools: true },
+  modelConfig: { ctxSize: 4096, tools: true },
 });
 console.log(`▸ Model loaded: ${modelId}`);
 

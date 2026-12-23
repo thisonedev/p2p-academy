@@ -9,7 +9,7 @@ async function main() {
     modelSrc: WHISPER_TINY,
     modelConfig: {
       vadModelSrc: VAD_SILERO_5_1_2,
-      audio_format: "f32le",
+      audioFormat: "f32le",
       language: "en",
     },
   });

@@ -1,0 +1,74 @@
+---
+title: "Compare text with images and audio using EmbeddingGemma 2"
+sourceExample: "packages/sdk/examples/embed-multimodal.ts"
+platforms: ['node']
+tests:
+  - id: projector
+    description: "Sets projectionModelSrc"
+    pattern: "projectionModelSrc"
+  - id: media
+    description: "Embeds a media input"
+    pattern: "media\\s*:\\s*\\{"
+  - id: batch
+    description: "Uses embedBatch()"
+    pattern: "embedBatch"
+hints:
+  - "Load `EMBEDDINGGEMMA_2_Q8_0` with its projector in `projectionModelSrc`."
+  - "A media input is an array holding `{ media: { type: 'filePath', value } }`."
+expectedOutput:
+  - "▸ Text to image:"
+  - "▸ Text to audio:"
+questions:
+  - id: projector
+    text: "What is the projector for?"
+    answers:
+      - text: "It shortens the vectors."
+        correct: false
+        feedback: "Re-read the sentence before the first block."
+      - text: "It translates the query."
+        correct: false
+        feedback: "Think about which inputs need it."
+      - text: "It lets the model read images and audio."
+        correct: true
+  - id: dot
+    text: "Why is a dot product enough here?"
+    answers:
+      - text: "The vectors are already normalized."
+        correct: true
+      - text: "All inputs have the same length in bytes."
+        correct: false
+        feedback: "Check the last paragraph."
+      - text: "Media vectors are integers."
+        correct: false
+        feedback: "Consider what cosine similarity divides by."
+---
+
+A text embedding model can't help you search a folder of photos with a written query. For that you need text and pictures in one vector space. A model called EmbeddingGemma 2 provides it, with sound in that space too.
+
+To read media, the model needs a second file, the projector. We set it next to the model:
+
+```ts
+const modelId = await loadModel({
+  modelSrc: EMBEDDINGGEMMA_2_Q8_0,
+  modelType: "llamacpp-embedding",
+  modelConfig: { projectionModelSrc: MMPROJ_EMBEDDINGGEMMA_2_Q8_0, ctxSize: 2048, batchSize: 2048 },
+});
+```
+
+A media input is an array, and it can mix a text prefix with a file. We describe a cat in words, then score that vector against a cat photo and a speech clip with the `dot()` helper from our starting file:
+
+```ts
+const { embedding } = await embedBatch({
+  modelId,
+  inputs: [
+    "task: search result | query: a photo of a cat",
+    ["title: none | text: ", { media: { type: "filePath", value: path.resolve("./examples/qvac/multimodal/input/cat.png") } }],
+    [{ media: { type: "filePath", value: path.resolve("./examples/qvac/transcription/input/sample-16khz.wav") } }],
+  ],
+});
+const [query, image, audio] = embedding;
+console.log(`▸ Text to image: ${dot(query!, image!).toFixed(4)}`);
+console.log(`▸ Text to audio: ${dot(query!, audio!).toFixed(4)}`);
+```
+
+The model returns normalized vectors, so a dot product is already the cosine similarity. The photo should score above the clip. To use media, you download the projector, which is about 550 MB.

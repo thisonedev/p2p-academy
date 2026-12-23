@@ -9,88 +9,82 @@ tests:
   - id: two-candidates
     description: Includes both QWEN3_600M_INST_Q4 and QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL as candidates
     pattern: "QWEN3_600M_INST_Q4[\\s\\S]*QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL"
-  - id: declares-execution-and-policy
-    description: "Sets execution to 'sequential' and policy to 'interactive-v1'"
-    pattern: "execution\\s*:\\s*[\"']sequential[\"'][\\s\\S]*policy\\s*:\\s*[\"']interactive-v1[\"']"
-  - id: logs-per-model-verdict
-    description: Iterates result.models and logs each model.verdict
-    pattern: "for\\s*\\(\\s*const\\s+model\\s+of\\s+result\\.models\\s*\\)"
+  - id: sets-context-size
+    description: "Passes a modelConfig with ctxSize 8192"
+    pattern: "modelConfig\\s*:\\s*\\{\\s*ctxSize\\s*:\\s*8192"
+  - id: logs-per-model-status
+    description: Iterates result.models and logs each status
+    pattern: "result\\.models[\\s\\S]*\\.status"
   - id: logs-combined-verdict
     description: Logs the combined result.verdict
     pattern: "console\\.log\\s*\\([^)]*result\\.verdict"
 hints:
-  - "assessModelFit takes one options object with a models array; each entry uses loadModel's parameters: a catalog constant under modelSrc and a modelConfig with ctx_size."
-  - "budget is optional on the result. Guard with if (result.budget) before reading availableAfterReserveBytes, same as the real example does."
-  - "result.models lines up with the candidates array in order; result.verdict covers all the candidates combined."
+  - "assessModelFit takes one options object with a models array. Each entry uses loadModel's parameters: a catalog constant under modelSrc and a modelConfig with ctxSize."
+  - "result.pools lists the memory the whole set uses. Log pool.id and pool.usedBytes for each."
+  - "result.models follows the order of the candidates array. Log model.status for each, then result.verdict."
 expectedOutput:
-  - "▸ Budget: 8.00 GiB free"
-  - "▸ QWEN3_600M_INST_Q4: likely-fits"
-  - "▸ QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL: likely-too-large"
-  - "▸ Combined verdict: likely-too-large"
+  - "▸ Pool "
+  - "▸ QWEN3_600M_INST_Q4: fits"
+  - "▸ QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL: "
+  - "▸ Combined verdict: "
 questions:
   - id: unknown-verdict
-    text: "What does `assessModelFit` return for a candidate when the engine's fitter can't run and the model's minimum memory fits in the budget?"
+    text: "What does an `unknown` verdict from `assessModelFit` mean?"
     answers:
-      - text: "It fails, since the assessment can't proceed without the fitter."
+      - text: "The model doesn't fit in memory."
         correct: false
-        feedback: "Check when the concept paragraph says the result is `unknown`."
-      - text: "`unknown`. That isn't an error: the SDK hasn't measured how much memory the model needs beyond that minimum."
+        feedback: "Check which verdict says that a model won't fit."
+      - text: "The load would start, but the SDK can't size it."
         correct: true
-      - text: "It falls back to `likely-fits`, on the assumption that an unmeasured model is small."
+      - text: "The model is small enough to skip the check."
         correct: false
-        feedback: "Re-read what `unknown` stands for; it isn't a disguised `likely-fits`."
-  - id: combined-verdict-sequential
-    text: "Why does the combined `result.verdict` come out `likely-too-large` even though `QWEN3_600M_INST_Q4` alone was `likely-fits`?"
+        feedback: "Re-read the cases that lead to `unknown`."
+  - id: combined-verdict
+    text: "What does `result.verdict` cover?"
     answers:
-      - text: "`execution: 'sequential'` still counts every candidate as loaded in memory, so the oversized candidate's memory adds directly to the combined total."
+      - text: "Every model in the array, loaded at the same time."
         correct: true
-      - text: "`execution: 'sequential'` only looks at the last candidate in the `models` array."
+      - text: "Only the last model in the `models` array."
         correct: false
-        feedback: "Check what `sequential` actually does with the earlier candidates, not just the last one."
-      - text: "The combined result always matches whichever candidate is listed first in the `models` array."
+        feedback: "Think about what the `models` array describes."
+      - text: "Only the first model in the `models` array."
         correct: false
-        feedback: "Think about what would change if the two candidates were listed in the opposite order."
+        feedback: "Think about what would change if the two candidates swapped places."
 ---
 
 Before you download a model, you can check whether it fits in memory. `assessModelFit` runs that check without fetching the weights.
 
-For each candidate, it fetches a registry description of tens of KB and runs the engine's own fitter against it. The result is `likely-fits`, `likely-too-large`, or `unknown`.
+To do that, it fetches a registry description of tens of KB for the model and runs the engine's own fitter against it. You get `fits`, `does-not-fit` or `unknown`.
 
-If the fitter can't run, the SDK works out a minimum from the file size instead. For llama.cpp engines, that minimum includes the KV cache.
+An `unknown` result means the SDK can't size the model, although loading it would still start. Causes include an engine with no fitter and a device that reports no free memory. In an app, show it as "can't say".
 
-The SDK compares that number with the memory budget only when the model runs from system RAM, as on a CPU-only desktop or an integrated GPU. On a desktop with a discrete GPU, the result is `unknown`.
-
-If the minimum is over the budget, the result is `likely-too-large`. Under the budget, the SDK can't confirm a fit and returns `unknown`. The minimum leaves out memory the model only uses once it's loaded, such as engine overhead and compute buffers.
-
-`assessModelFit` takes two more inputs that affect the result:
-
-- `execution: 'sequential'` counts every candidate as resident in memory at the same time, as when you load them one after another and keep them all.
-- `policy: 'interactive-v1'` withholds a slice of whatever memory is free right now, so the result leaves headroom for the rest of the system. On desktop, that reserve is 20% of free memory, capped at 2 GiB.
-
-Each entry in `models` has the same fields as the options of `loadModel()`. In this lesson, that's `modelSrc` and a `modelConfig` with the `ctx_size` to assess. Pass both candidates in one array to check whether they fit side by side:
+You name the models to check in a `models` array, whose entries take the same fields as the options of `loadModel()`. Ours need a `modelSrc` and a `modelConfig` with the `ctxSize` to assess. We pass both candidates, and the SDK sizes them as if they were loaded side by side:
 
 ```ts
-const result = await assessModelFit({
-  models: [
-    { modelSrc: QWEN3_600M_INST_Q4, modelConfig: { ctx_size: 8192 } },
-    { modelSrc: QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL, modelConfig: { ctx_size: 8192 } },
-  ],
-  execution: "sequential",
-  policy: "interactive-v1",
-});
+const candidates = [QWEN3_600M_INST_Q4, QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL];
 
-const gib = (n: number) => (n / 1024 ** 3).toFixed(2);
-if (result.budget) {
-  console.log(`▸ Budget: ${gib(result.budget.availableAfterReserveBytes)} GiB free`);
+async function main() {
+  const result = await assessModelFit({
+    models: candidates.map((modelSrc) => ({ modelSrc, modelConfig: { ctxSize: 8192 } })),
+  });
+
+  const gib = (n: number) => (n / 1024 ** 3).toFixed(2);
+  for (const pool of result.pools) {
+    console.log(`▸ Pool ${pool.id}: ${gib(pool.usedBytes)} GiB needed`);
+  }
+
+  for (const [index, model] of result.models.entries()) {
+    console.log(`▸ ${candidates[index]!.name}: ${model.status}`);
+  }
+
+  console.log("▸ Combined verdict:", result.verdict);
 }
-
-for (const model of result.models) {
-  console.log(`▸ ${model.name}: ${model.verdict}`);
-}
-
-console.log("▸ Combined verdict:", result.verdict);
 ```
 
-If the larger model doesn't fit on your machine, `QWEN3_600M_INST_Q4` still gets `likely-fits`. The combined `result.verdict` adds the larger model on top, so it comes out `likely-too-large`.
+`assessModelFit` returns an object with three parts:
 
-> Note: `assessModelFit` is advisory only. It never blocks `loadModel`, reserves memory, or picks a model for us. We still decide what to do with a `likely-too-large` or `unknown` result.
+- `result.models` - one entry per model, in the order you passed them, where `status` is the verdict for that model on its own and `devices` lists the memory it needs on each device;
+- `result.pools` - the memory pools, with the bytes the whole set uses in each;
+- `result.verdict` - the combined verdict for the set.
+
+> Note: `assessModelFit` is advisory only. It never blocks `loadModel`, reserves memory, or picks a model for us. We still decide what to do with a `does-not-fit` or `unknown` result.

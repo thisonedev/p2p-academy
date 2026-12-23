@@ -7,8 +7,8 @@ const modelId = await loadModel({
   modelSrc: PARAKEET_NEMOTRON_3_DIARIZATION_Q8_0,
   modelType: "parakeet-transcription",
   modelConfig: {
-    maxThreads: 4,
-    useGPU: false,
+    threads: 4,
+    useGpu: false,
   },
 });
 

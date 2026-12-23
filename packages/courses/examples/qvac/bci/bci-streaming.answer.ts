@@ -15,11 +15,11 @@ const modelId = await loadModel({
   modelConfig: {
     whisperConfig: {
       language: "en",
-      n_threads: 4,
+      threads: 4,
       temperature: 0.0,
     },
     bciConfig: {
-      day_idx: 1,
+      dayIdx: 1,
     },
   },
 });

@@ -127,6 +127,8 @@ export interface WrapOptions {
   includeBare?: boolean;
   /** Explicit bare-runtime binary path; resolved automatically when absent. */
   bareRuntimeBinPath?: string | null;
+  /** Explicit path of the Bare binary @qvac/sdk starts its worker with; resolved when absent. */
+  sdkBareBinPath?: string | null;
   /** Granted for this run, e.g. `['microphone', 'network']`. */
   grants?: Array<keyof DeviceCapability | 'network' | 'network-loopback'>;
   /** Scratch for this run. One is created when absent. */

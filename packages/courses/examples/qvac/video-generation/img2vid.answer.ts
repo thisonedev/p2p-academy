@@ -19,11 +19,11 @@ async function main() {
     modelId: videoId,
     mode: "img2vid",
     prompt: "the subject slowly turns and smiles, soft natural lighting, cinematic",
-    init_image: initImage,
+    initImage: initImage,
     strength: 0.85,
     width: 480,
     height: 832,
-    video_frames: 17,
+    videoFrames: 17,
     fps: 16,
   });
 

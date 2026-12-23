@@ -1,0 +1,94 @@
+---
+title: "Generate a video with sound using LTX"
+sourceExample: "packages/sdk/examples/diffusion-txt2vid-ltx.ts"
+platforms: ['node']
+requirementsKind: ['heavy-run', 'large-download']
+requirements:
+  - label: "Video or unified memory"
+    value: "20 GB or more"
+  - label: "Free disk space"
+    value: "30 GB"
+tests:
+  - id: connectors
+    description: "Sets embeddingsConnectorsModelSrc"
+    pattern: "embeddingsConnectorsModelSrc"
+  - id: audio
+    description: "Sets audioVaeModelSrc"
+    pattern: "audioVaeModelSrc"
+  - id: mode
+    description: "Runs video() in txt2vid mode"
+    pattern: "mode\\s*:\\s*['\\\"]txt2vid['\\\"]"
+hints:
+  - "LTX needs a text encoder, a video VAE, an audio VAE and the embeddings connectors."
+  - "`width` and `height` must be multiples of 32, and `videoFrames` must be 8k + 1."
+expectedOutput:
+  - "▸ step"
+  - "▸ Saved"
+questions:
+  - id: layout
+    text: "Which setting selects the LTX layout?"
+    answers:
+      - text: "`embeddingsConnectorsModelSrc`"
+        correct: true
+      - text: "`audioVaeModelSrc`"
+        correct: false
+        feedback: "Re-read the sentence before the first block."
+      - text: "`vaeTiling`"
+        correct: false
+        feedback: "Think about which file is specific to LTX."
+  - id: frames
+    text: "Which `videoFrames` value is valid?"
+    answers:
+      - text: "48"
+        correct: false
+        feedback: "Check the form the frame count must take."
+      - text: "49"
+        correct: true
+      - text: "50"
+        correct: false
+        feedback: "Try the formula on this number."
+---
+
+In this lesson, we're going to make a clip and its soundtrack together, using a model called LTX-2.3. It is large and needs at least 20 GB of video or unified memory.
+
+Besides the diffusion weights, LTX needs four companion files. Once you supply the embeddings connectors, the SDK switches to the LTX layout:
+
+```ts
+const modelId = await loadModel({
+  modelSrc: LTX_2_3_22B_Q2_K,
+  modelType: "sdcpp-generation",
+  modelConfig: {
+    mode: "video",
+    llmModelSrc: GEMMA_3_12B_Q4_K_XL,
+    vaeModelSrc: LTX_2_3_VIDEO_VAE,
+    audioVaeModelSrc: LTX_2_3_AUDIO_VAE,
+    embeddingsConnectorsModelSrc: LTX_2_3_22B_DISTILLED_EMBEDDINGS_CONNECTORS,
+    diffusionFlashAttention: true,
+    vaeTiling: true,
+  },
+});
+```
+
+Its sizes are strict: `width` and `height` in multiples of 32, and a frame count of the form 8k + 1. We ask for 49 frames at 24 fps, which gives a clip of about two seconds:
+
+```ts
+const { progressStream, outputs } = video({
+  modelId,
+  mode: "txt2vid",
+  prompt: "rain falling on a quiet street at night, distant thunder",
+  width: 512,
+  height: 320,
+  videoFrames: 49,
+  fps: 24,
+  steps: 10,
+  cfgScale: 1,
+  seed: 42,
+  temporalTiling: true,
+});
+for await (const { step, totalSteps } of progressStream) console.log(`▸ step ${step}/${totalSteps}`);
+const [clip] = await outputs;
+fs.writeFileSync("output/video-generation/ltx.avi", clip!);
+console.log("▸ Saved ltx.avi");
+```
+
+The soundtrack sits inside the AVI file, so open it in a player that handles audio there, such as VLC.

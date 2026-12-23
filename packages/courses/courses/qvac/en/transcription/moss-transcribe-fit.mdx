@@ -13,7 +13,7 @@ tests:
     description: 'Logs the full assessment result as JSON'
     pattern: "JSON\\.stringify\\(\\s*result"
 hints:
-  - "Pass one entry in assessModelFit({ models: [...] }) with modelType: 'moss-transcribe', modelSrc: MOSS_TRANSCRIBE_DIARIZE_Q8_0 and modelConfig: { useGPU: false, maxThreads: 4 }."
+  - "Pass one entry in assessModelFit({ models: [...] }) with modelType: 'moss-transcribe', modelSrc: MOSS_TRANSCRIBE_DIARIZE_Q8_0 and modelConfig: { useGpu: false, threads: 4 }."
   - "Add transcriptionWorkload: { audioSeconds, maxNewTokens: 0 } to the same entry."
   - "Log the result with console.log(JSON.stringify(result, null, 2))."
 expectedOutput:
@@ -109,7 +109,7 @@ Without a `transcriptionWorkload`, the MOSS fitter has nothing to project, and t
 
 Each entry in `models` describes one model to check. It takes the same `modelType`, `modelSrc` and `modelConfig` we'd pass to `loadModel()`, with `transcriptionWorkload` added next to them.
 
-The fitter reads `useGPU` and `maxThreads` from that `modelConfig`. We set them to the values we'll load the model with: no GPU and four CPU threads. The editor prefills `const audioSeconds = 300`, which covers a five-minute recording. The following code runs the fit check with those values:
+The fitter reads `useGpu` and `threads` from that `modelConfig`. We set them to the values we'll load the model with: no GPU and four CPU threads. The editor prefills `const audioSeconds = 300`, which covers a five-minute recording. The following code runs the fit check with those values:
 
 ```ts
 const result = await assessModelFit({
@@ -117,7 +117,7 @@ const result = await assessModelFit({
     {
       modelType: "moss-transcribe",
       modelSrc: MOSS_TRANSCRIBE_DIARIZE_Q8_0,
-      modelConfig: { useGPU: false, maxThreads: 4 },
+      modelConfig: { useGpu: false, threads: 4 },
       transcriptionWorkload: { audioSeconds, maxNewTokens: 0 },
     },
   ],

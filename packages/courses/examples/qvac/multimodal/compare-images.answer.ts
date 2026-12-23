@@ -1,4 +1,4 @@
-import { loadModel, SMOLVLM2_500M_MULTIMODAL_Q8_0, MMPROJ_SMOLVLM2_500M_MULTIMODAL_Q8_0, completion, unloadModel } from "@qvac/sdk";
+import { loadModel, SMOLVLM2_500M_MULTIMODAL_Q8_0, MMPROJ_SMOLVLM2_500M_MULTIMODAL_Q8_0, completion, unloadModel, type HistoryContentPart } from "@qvac/sdk";
 
 async function main() {
   const multimodalId = await loadModel({
@@ -11,11 +11,11 @@ async function main() {
   const history = [
     {
       role: "user",
-      content: "Compare the two newspaper articles. Which one is older?",
-      attachments: [
-        { path: "./examples/qvac/multimodal/input/article-a.jpg" },
-        { path: "./examples/qvac/multimodal/input/article-b.jpg" },
-      ],
+      content: [
+        { type: "media", path: "./examples/qvac/multimodal/input/article-a.jpg" },
+        { type: "media", path: "./examples/qvac/multimodal/input/article-b.jpg" },
+        { type: "text", text: "Compare the two newspaper articles. Which one is older?" },
+      ] satisfies HistoryContentPart[],
     },
   ];
 

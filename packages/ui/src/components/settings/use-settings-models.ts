@@ -35,8 +35,6 @@ export function useSettingsModels({
   const [configuringChatModel, setConfiguringChatModel] = useState<string | null>(null);
   const [modelProgress, setModelProgress] = useState<Record<string, { loaded: number; total: number }>>({});
   const [useFullDocs, setUseFullDocs] = useState(true);
-  const [ragIndexBackend, setRagIndexBackendState] = useState<'hyperdb' | 'turbovec' | null>(null);
-  const [pendingRagIndexBackend, setPendingRagIndexBackend] = useState<'hyperdb' | 'turbovec' | null>(null);
   const [device, setDevice] = useState<AcademyDeviceInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [remove, setRemove] = useState<RemoveState>({ pending: null, busy: false, error: null });
@@ -127,13 +125,12 @@ export function useSettingsModels({
     (async () => {
       setLoadError(null);
       try {
-        const [list, dev, catalogue, configured, useFullDocsRaw, ragBackend, queueState] = await Promise.all([
+        const [list, dev, catalogue, configured, useFullDocsRaw, queueState] = await Promise.all([
           window.academy?.models?.list().catch(() => null) ?? Promise.resolve(null),
           window.academy?.device?.info().catch(() => null) ?? Promise.resolve(null),
           window.academy?.models?.catalogue().catch(() => []) ?? Promise.resolve([]),
           window.academy?.chat?.configuredModel().catch(() => null) ?? Promise.resolve(null),
           window.academy?.state?.get?.('ai.chat.useFullDocs').catch(() => null) ?? Promise.resolve(null),
-          window.academy?.ragIndexBackend?.().catch(() => null) ?? Promise.resolve(null),
           window.academy?.models?.downloadQueueState?.().catch(() => null) ?? Promise.resolve(null),
         ]);
         if (cancelled) return;
@@ -147,7 +144,6 @@ export function useSettingsModels({
         setConfiguredChatModel(configured);
         setDevice(dev);
         if (typeof useFullDocsRaw === 'string') setUseFullDocs(useFullDocsRaw !== 'false');
-        if (ragBackend === 'hyperdb' || ragBackend === 'turbovec') setRagIndexBackendState(ragBackend);
         // Catches up a remount on a batch that started before this page loaded.
         if (queueState?.active) applyQueueSnapshot(queueState);
       } catch (err) {
@@ -205,19 +201,6 @@ export function useSettingsModels({
       }
     }
   }, [useFullDocs]);
-
-  const changeRagIndexBackend = useCallback(async (backend: 'hyperdb' | 'turbovec') => {
-    setPendingRagIndexBackend(backend);
-    setLoadError(null);
-    try {
-      const result = await window.academy?.setRagIndexBackend?.(backend);
-      if (result === 'hyperdb' || result === 'turbovec') setRagIndexBackendState(result);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'Could not change the RAG index backend'));
-    } finally {
-      setPendingRagIndexBackend(null);
-    }
-  }, []);
 
   const onRemoveOne = useCallback(
     async (id: string) => {
@@ -346,15 +329,12 @@ export function useSettingsModels({
     configuringChatModel,
     modelProgress,
     useFullDocs,
-    ragIndexBackend,
-    pendingRagIndexBackend,
     device,
     loadError,
     remove,
     configureChatModel,
     stopChatLoad,
     toggleUseFullDocs,
-    changeRagIndexBackend,
     onRemoveOne,
     onRemoveAll,
     downloadModels,

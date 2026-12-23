@@ -1,0 +1,70 @@
+---
+title: "Match two photos of a place with MegaLoc"
+sourceExample: "packages/sdk/examples/image/megaloc.ts"
+platforms: ['node']
+tests:
+  - id: model
+    description: "Loads MEGALOC_F16"
+    pattern: "MEGALOC_F16"
+  - id: images
+    description: "Embeds image inputs"
+    pattern: "image\\s*:"
+  - id: batch
+    description: "Uses embedBatch()"
+    pattern: "embedBatch"
+hints:
+  - "Load `MEGALOC_F16` with `modelType: ModelType.ggmlImageEmbedding`."
+  - "Each input is `{ image }`, where `image` is the file's bytes."
+expectedOutput:
+  - "▸ Same street:"
+  - "▸ Street and cat:"
+questions:
+  - id: task
+    text: "What question does MegaLoc help answer?"
+    answers:
+      - text: "Which objects are in this photo?"
+        correct: false
+        feedback: "Re-read the opening paragraph."
+      - text: "What does this sign say?"
+        correct: false
+        feedback: "Think about what a descriptor is compared with."
+      - text: "Were these photos taken at the same place?"
+        correct: true
+  - id: threshold
+    text: "Who decides what counts as a match?"
+    answers:
+      - text: "The model returns a boolean."
+        correct: false
+        feedback: "Check the last paragraph."
+      - text: "Your app."
+        correct: true
+      - text: "`embedBatch()` filters weak pairs."
+        correct: false
+        feedback: "Look at what the script logs."
+---
+
+A classifier can name what a photo shows, but two pictures of different houses get the same label. To check whether they were taken at one spot, you want visual place recognition. MegaLoc is a model built for that task.
+
+It turns a picture into a descriptor vector, and it has a model type of its own:
+
+```ts
+const modelId = await loadModel({ modelSrc: MEGALOC_F16, modelType: ModelType.ggmlImageEmbedding });
+```
+
+For the descriptors, `embedBatch()` accepts image bytes. We feed it a street photo, a closer view of it and a picture of a cat. Then score the pairs with the `dot()` helper from our starting file:
+
+```ts
+const { embedding } = await embedBatch({
+  modelId,
+  inputs: [
+    { image: fs.readFileSync("./examples/qvac/image-classification/input/street.png") },
+    { image: fs.readFileSync("./examples/qvac/image-classification/input/street-closer.png") },
+    { image: fs.readFileSync("./examples/qvac/multimodal/input/cat.png") },
+  ],
+});
+const [street, closer, cat] = embedding;
+console.log(`▸ Same street: ${dot(street!, closer!).toFixed(4)}`);
+console.log(`▸ Street and cat: ${dot(street!, cat!).toFixed(4)}`);
+```
+
+A higher number means two scenes look more alike. The model gives no yes or no, so your app has to pick its own threshold from photos of places it knows.

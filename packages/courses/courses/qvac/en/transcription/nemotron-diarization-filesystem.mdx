@@ -13,7 +13,7 @@ tests:
     description: 'Collects the speakerSegments from each segment'
     pattern: "segment\\.speakerSegments\\b"
 hints:
-  - "Load PARAKEET_NEMOTRON_3_DIARIZATION_Q8_0 with modelType: 'parakeet-transcription' and modelConfig: { maxThreads: 4, useGPU: false }."
+  - "Load PARAKEET_NEMOTRON_3_DIARIZATION_Q8_0 with modelType: 'parakeet-transcription' and modelConfig: { threads: 4, useGpu: false }."
   - "transcribe({ modelId, audioChunk: audioFilePath, metadata: true }) resolves to an array of segments. Collect their speakerSegments with flatMap."
   - "Loop over the turns and log turn.startMs, turn.endMs and turn.speakerId + 1."
 expectedOutput:
@@ -75,8 +75,8 @@ Nemotron runs on the Parakeet engine, which we select with `modelType: "parakeet
 
 The Q8_0 file is about 107 MB. `modelConfig` takes two settings for the hardware:
 
-- `maxThreads` - sets the number of CPU threads. It defaults to 4, and 0 uses the hardware concurrency.
-- `useGPU` - turns on the ggml GPU backend. It defaults to `false`.
+- `threads` - sets the number of CPU threads. It defaults to 4, and 0 uses the hardware concurrency.
+- `useGpu` - turns on the ggml GPU backend. It defaults to `false`.
 
 `modelConfig` also takes two diarization settings. We leave both out, which keeps the model's defaults:
 
@@ -90,8 +90,8 @@ const modelId = await loadModel({
   modelSrc: PARAKEET_NEMOTRON_3_DIARIZATION_Q8_0,
   modelType: "parakeet-transcription",
   modelConfig: {
-    maxThreads: 4,
-    useGPU: false,
+    threads: 4,
+    useGpu: false,
   },
 });
 ```
@@ -105,7 +105,7 @@ const segments = await transcribe({ modelId, audioChunk: audioFilePath, metadata
 const turns = segments.flatMap((segment) => segment.speakerSegments ?? []);
 ```
 
-Each turn has a zero-based `speakerId` from 0 to 7 and a time range in `startMs` and `endMs`. Turns can overlap. To number the speakers from 1, the loop prints `speakerId + 1`:
+Each turn has a zero-based `speakerId` from 0 to 7 and a time range in `startMs` and `endMs`. Turns can overlap. To number the speakers from 1, the loop adds 1 to `speakerId`:
 
 ```ts
 for (const turn of turns) {

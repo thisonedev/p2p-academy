@@ -1,0 +1,79 @@
+---
+title: "Count prompt tokens before running a completion"
+sourceExample: "packages/sdk/examples/calc-tokens.ts"
+platforms: ['node']
+tests:
+  - id: counts-raw
+    description: "Counts raw text with calcTokens()"
+    pattern: "calcTokens\\(\\s*\\{\\s*modelId\\s*,\\s*text"
+  - id: counts-history
+    description: "Counts a rendered conversation"
+    pattern: "calcTokens\\(\\s*\\{[^}]*history"
+hints:
+  - "`calcTokens()` takes the `modelId` and a `text`."
+  - "Pass `history` too, to count the conversation as the chat template renders it."
+expectedOutput:
+  - "▸ Text alone: 6"
+  - "▸ Conversation: 25"
+  - "▸ Fits: true"
+questions:
+  - id: raw-vs-rendered
+    text: "Why is the second number larger?"
+    answers:
+      - text: "The second request runs the model."
+        correct: false
+        feedback: "Check what the opening says is generated."
+      - text: "The chat template and the system message add tokens."
+        correct: true
+      - text: "`text` is counted twice."
+        correct: false
+        feedback: "Look at where `text` ends up in the rendered conversation."
+  - id: why-reserve
+    text: "Why leave room below `ctxSize`?"
+    answers:
+      - text: "The reply needs room in the context too."
+        correct: true
+      - text: "The template is not counted."
+        correct: false
+        feedback: "Re-read what gets rendered."
+      - text: "`calcTokens()` rounds down."
+        correct: false
+        feedback: "Think about what else fills the context."
+  - id: cost
+    text: "What does `calcTokens()` need?"
+    answers:
+      - text: "A network connection to a tokenizer service."
+        correct: false
+        feedback: "Consider where the tokenizer lives."
+      - text: "A loaded language model."
+        correct: true
+      - text: "A completion that already ran."
+        correct: false
+        feedback: "Check the opening paragraph."
+---
+
+A model's `ctxSize` limits how long a prompt can be, and you only find out that a chat history is too long after sending it. The SDK can measure a prompt beforehand with a function called `calcTokens()`. It counts with a loaded model and generates nothing.
+
+Its simplest input is a string in `text`, which it counts as is:
+
+```ts
+const question = "Summarize this conversation.";
+const raw = await calcTokens({ modelId, text: question });
+console.log(`▸ Text alone: ${raw}`);
+```
+
+A chat never reaches the model as that bare string. Once you add `history`, the SDK renders the conversation with the model's chat template and appends `text` as the final user turn:
+
+```ts
+const rendered = await calcTokens({
+  modelId,
+  history: [{ role: "system", content: "You are a helpful assistant." }],
+  text: question,
+});
+console.log(`▸ Conversation: ${rendered}`);
+console.log(`▸ Fits: ${rendered + 256 <= 4096}`);
+```
+
+That second number is the one to compare with `ctxSize`. We keep 256 tokens free, since the reply has to fit in the context too.
+
+> Note: `calcTokens()` can't count media parts. A request that forces a tool through `toolChoice`, or sets a reasoning budget, can also build a different prompt from the one you measured.

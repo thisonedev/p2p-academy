@@ -78,7 +78,7 @@ if (result.progressStream) {
 const outputs = await result.outputs;
 ```
 
-Those `outputs` are already PNG files, so we write the first one to disk unchanged and log the count:
+Those `outputs` are already PNG files, so we write the first one to disk unchanged, followed by a count:
 
 ```ts
 const first = outputs[0];
@@ -88,4 +88,4 @@ console.log(`Generated ${outputs.length} image`);
 
 > Note: the SDK only downloads the files that aren't already on disk. The second run with the same constants skips the download and goes straight to inference.
 
-> Note: FLUX.2-klein also handles img2img. Load it with `prediction: "flux2_flow"` in `modelConfig`, then pass the source image to `diffusion()` as `init_image`. FLUX.2 conditions on the image in context and ignores `strength`.
+> Note: FLUX.2-klein also handles img2img. Load it with `prediction: "flux2_flow"` in `modelConfig`, then pass the source image to `diffusion()` as `initImage`. FLUX.2 conditions on the image in context and ignores `strength`.

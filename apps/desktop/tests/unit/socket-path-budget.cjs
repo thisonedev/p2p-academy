@@ -1,10 +1,8 @@
 'use strict';
 
-// QVAC opens its worker socket in the child's TMPDIR (the run directory), and
-// sun_path caps the whole path at 104 bytes; a run directory named
-// `academy-exec-XXXXXX` once left only 7 spare bytes, and every paired lesson
-// that loaded a model died with EINVAL. This canary reads the SDK's dist so an
-// upgrade that lengthens the socket name fails here rather than in a lesson.
+// The run directory is the child's TMPDIR, and sun_path caps a socket path at
+// 104 bytes; a run directory named `academy-exec-XXXXXX` once left only 7 spare
+// bytes, and every paired lesson that loaded a model died with EINVAL.
 
 const test = require('brittle');
 const fs = require('node:fs');
@@ -27,13 +25,6 @@ function sdkRpcSource() {
   const dist = path.dirname(req.resolve('@qvac/sdk'));
   return fs.readFileSync(path.join(dist, 'client', 'rpc', 'node-rpc-client.js'), 'utf8');
 }
-
-// Widest each field in the template can render.
-const FIELD_WIDTH = {
-  'process.pid': 7, // Linux pid_max allows 7 digits
-  timestamp: 9, // Date.now().toString(36) until the year 4000
-  randomSuffix: 4, // randomBytes(2).toString('hex')
-};
 
 test('socket-budget - a worst-case worker socket fits in the run directory', { skip: process.platform === 'win32' }, async (t) => {
   const runDir = makeRunDir();
@@ -64,26 +55,9 @@ test('socket-budget - a run directory with no room is refused up front', { skip:
   );
 });
 
-// Reads the SDK rather than trusting our copy of its behaviour; if this fails after an upgrade, remeasure and move SOCKET_NAME_RESERVE.
-test('socket-budget - the installed SDK still builds the socket name we reserved for', (t) => {
-  const src = sdkRpcSource();
-
-  t.ok(
-    /path\.join\(os\.tmpdir\(\)/.test(src),
-    'the socket still lands in the child TMPDIR (if not, this budget may be moot)',
-  );
-
-  const template = src.match(/const socketName = `([^`]+)`/)?.[1];
-  t.ok(template, 'socket name template found in the SDK dist');
-
-  let width = template.replace(/\$\{([^}]+)\}/g, (_, expr) => {
-    const known = FIELD_WIDTH[expr.trim()];
-    t.ok(known, `field ${expr.trim()} has a known width`);
-    return 'x'.repeat(known ?? 0);
-  }).length + '.sock'.length;
-
-  t.ok(
-    width <= SOCKET_NAME_RESERVE,
-    `worst-case socket name is ${width} bytes, reserve is ${SOCKET_NAME_RESERVE}`,
-  );
+// Reads the SDK rather than trusting our copy of its behaviour. 0.28 talks to its
+// worker over a pipe; if a socket in TMPDIR comes back, measure its name against
+// SOCKET_NAME_RESERVE again.
+test('socket-budget - the installed SDK opens no worker socket', (t) => {
+  t.absent(/os\.tmpdir\(|\.sock\b/.test(sdkRpcSource()), 'the worker client builds no socket path');
 });

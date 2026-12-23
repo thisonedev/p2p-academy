@@ -1,0 +1,52 @@
+---
+title: "Restrict a vector search to chosen ids"
+sourceExample: "packages/sdk/examples/rag/rag-turbovec.ts"
+platforms: ['node']
+tests:
+  - id: allowed
+    description: "Passes allowedIds to search()"
+    pattern: "allowedIds"
+hints:
+  - "`index.search()` accepts an `allowedIds` array next to `query` and `k`."
+  - "Use the ids you passed to `index.add()`."
+expectedOutput:
+  - "▸ All documents: 4"
+  - "▸ Space documents only: 1"
+questions:
+  - id: why
+    text: "Why filter inside the search?"
+    answers:
+      - text: "You still get up to `k` allowed hits."
+        correct: true
+      - text: "It makes the vectors smaller."
+        correct: false
+        feedback: "Re-read the opening paragraph."
+      - text: "It deletes the other entries."
+        correct: false
+        feedback: "Think about what stays in the index."
+  - id: empty
+    text: "What does an empty `allowedIds` return?"
+    answers:
+      - text: "Every entry."
+        correct: false
+        feedback: "Check the last paragraph."
+      - text: "No hits."
+        correct: true
+      - text: "An error."
+        correct: false
+        feedback: "Consider what the list permits."
+---
+
+A search index normally ranks every document it holds, but an app often needs a smaller set. A user may be allowed to read only some documents, or have a single folder open. If you filter the results afterwards, you can end up with fewer than `k`.
+
+The index can do the filtering itself through `allowedIds`, and only those entries can be hits. It holds a space fact as id `1` and an ocean fact as id `4`, which lets us compare two searches:
+
+```ts
+const all = await index.search({ query: queryVector, k: 1 });
+console.log(`▸ All documents: ${all.map((hit) => hit.id).join(", ")}`);
+
+const space = await index.search({ query: queryVector, k: 1, allowedIds: ["1", "2"] });
+console.log(`▸ Space documents only: ${space.map((hit) => hit.id).join(", ")}`);
+```
+
+Ids that the index doesn't hold are ignored, and an empty list returns nothing. You can't combine `allowedIds` with `nProbe`.

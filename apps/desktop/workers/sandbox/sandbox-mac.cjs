@@ -293,6 +293,12 @@ function allowRules(cap, { warnings = [], command = process.execPath, runtime = 
   for (const p of platformFilter(cap.fs?.readOnly ?? [], 'darwin')) {
     rules.push(`(deny file-write* file-write-create (subpath ${sbString(realpathSafe(p))}))`);
   }
+  // Linux binds a writeOverride directory writable. Here only npx's lock folder
+  // inside it opens up, which is all npx writes to run a cached package.
+  for (const { dest } of cap.fs?.writeOverride ?? []) {
+    const lock = path.join(realpathSafe(dest), 'concurrency.lock');
+    rules.push(`(allow file-write* file-write-create (require-all (literal ${sbString(lock)}) (vnode-type DIRECTORY)))`);
+  }
   // Writes may create files, never links, so a write always lands at the
   // named path rather than wherever a planted symlink points.
   rules.push('(deny file-write-create (vnode-type SYMLINK))');
@@ -313,8 +319,8 @@ function allowRules(cap, { warnings = [], command = process.execPath, runtime = 
   execPaths.add('/bin/bash');
   execPaths.add('/bin/zsh');
   execPaths.add('/usr/bin/env');
-  // QVAC node-rpc-client spawns bare-runtime; must be on process-exec or
-  // bare-runtime's access(X_OK)/chmod path fails with EPERM under seatbelt.
+  // @qvac/sdk spawns Bare as its worker; the binary must be on process-exec or
+  // the access(X_OK)/chmod path fails with EPERM under seatbelt.
   for (const p of macOv.extraExecPaths ?? []) {
     if (p) execPaths.add(p);
   }
@@ -382,7 +388,7 @@ function allowRules(cap, { warnings = [], command = process.execPath, runtime = 
   // brittle (missing entries abort Node in GetOSInformation).
   rules.push('(allow sysctl-read)');
 
-  // bare-runtime worker child of the QVAC SDK.
+  // Bare worker child of the QVAC SDK.
   rules.push('(allow process-fork)');
 
   // The SDK stops its bare worker with a signal. Any wider target lets a run

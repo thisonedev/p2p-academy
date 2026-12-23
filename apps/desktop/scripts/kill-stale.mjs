@@ -6,7 +6,7 @@
 // dev/start/capture a guaranteed-fresh restart.
 //
 // Two children survive that kill, reparented: its ffmpeg mic capture (matched
-// by MIC_FILTER_SIGNATURE, which only this app passes) and @qvac/sdk's `bare`
+// by MIC_FILTER_SIGNATURE, which only this app passes) and @qvac/sdk's Bare
 // worker, which holds the real model registry.
 
 import { execSync, spawn } from 'node:child_process';
@@ -24,7 +24,7 @@ try {
     for (const line of out.split('\n')) {
       const isElectron = line.includes(`${repoRoot}\\node_modules`) && /electron\.exe/i.test(line);
       const isMic = /ffmpeg\.exe/i.test(line) && line.includes(MIC_FILTER_SIGNATURE);
-      const isQvacWorker = line.includes(`${repoRoot}\\node_modules`) && line.includes('@qvac') && /worker\.js/i.test(line);
+      const isQvacWorker = line.includes(`${repoRoot}\\node_modules`) && line.includes('bare-sidecar') && /@qvac[\\/+]sdk/.test(line);
       if (!isElectron && !isMic && !isQvacWorker) continue;
       const pid = line.trim().match(/(\d+)\s*$/)?.[1];
       if (pid) execSync(`taskkill /PID ${pid} /F`, { stdio: 'ignore' });
@@ -38,7 +38,7 @@ try {
     for (const line of out.split('\n')) {
       const isElectron = line.includes(binaryPath) && /\/electron\/dist\/Electron/.test(line);
       const isMic = line.includes('ffmpeg') && line.includes(MIC_FILTER_SIGNATURE);
-      const isQvacWorker = line.includes(binaryPath) && line.includes('@qvac') && line.includes('server/worker.js');
+      const isQvacWorker = line.includes(binaryPath) && line.includes('bare-sidecar') && /@qvac[/+]sdk/.test(line);
       if (!isElectron && !isMic && !isQvacWorker) continue;
       const pid = line.trim().split(/\s+/)[0];
       if (pid) process.kill(Number(pid), 'SIGTERM');

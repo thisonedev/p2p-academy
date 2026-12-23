@@ -1,0 +1,63 @@
+---
+title: "Transcribe European speech with TranscribePsy"
+sourceExample: "packages/sdk/examples/asr/parakeet-transcribepsy-filesystem.ts"
+platforms: ['node']
+tests:
+  - id: loads
+    description: "Loads a TranscribePsy model"
+    pattern: "PARAKEET_TRANSCRIBEPSY_250M_Q8_0"
+  - id: stats
+    description: "Reads the encoder time"
+    pattern: "encoderTime"
+hints:
+  - "The model constant is `PARAKEET_TRANSCRIBEPSY_250M_Q8_0`, loaded as `parakeet-transcription`."
+  - "`transcribe()` returns a promise with a `stats` property you can await."
+expectedOutput:
+  - "▸ This is a test, and this is another test."
+  - "▸ Audio: 5354 ms"
+questions:
+  - id: language
+    text: "How is the language chosen?"
+    answers:
+      - text: "The model detects it."
+        correct: true
+      - text: "You set `language` at load time."
+        correct: false
+        feedback: "Re-read the opening paragraph."
+      - text: "It assumes English."
+        correct: false
+        feedback: "Check the list of supported languages and what follows it."
+  - id: speed
+    text: "How do you know the model keeps ahead of live speech?"
+    answers:
+      - text: "The transcript has no errors."
+        correct: false
+        feedback: "Think about what speed is measured in."
+      - text: "Its processing time is shorter than the clip."
+        correct: true
+      - text: "The clip is shorter than a second."
+        correct: false
+        feedback: "Look at the paragraph after the second block."
+---
+
+In this lesson, we're going to turn European speech into text without saying which language it is, using a model called TranscribePsy 250M. It detects Dutch, English, French, German, Italian, Polish, Portuguese and Spanish on its own.
+
+It is a distilled Parakeet model, which means it runs on the Parakeet engine:
+
+```ts
+const modelId = await loadModel({
+  modelSrc: PARAKEET_TRANSCRIBEPSY_250M_Q8_0,
+  modelType: "parakeet-transcription",
+});
+```
+
+With the model loaded, we can transcribe a recording. Besides the text, the result exposes `stats`, with the clip's length and the time the encoder and decoder took in milliseconds:
+
+```ts
+const run = transcribe({ modelId, audioChunk: "./examples/qvac/transcription/input/sample-16khz.wav" });
+console.log(`▸ ${await run}`);
+const stats = await run.stats;
+console.log(`▸ Audio: ${stats?.audioDuration} ms, encoder ${stats?.encoderTime} ms, decoder ${stats?.decoderTime} ms`);
+```
+
+Compare those times with the length to see how far ahead of real time your machine runs. Speech outside the eight languages needs another model, such as the 25-language `PARAKEET_TRANSCRIBEPSY_250M_EU_Q8_0`.

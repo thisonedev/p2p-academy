@@ -4,8 +4,8 @@ sourceExample: "packages/sdk/examples/bci/bci-filesystem.ts"
 platforms: ['node']
 tests:
   - id: loads-bci
-    description: 'Calls loadModel with BCI_WINDOWED and a bciConfig.day_idx'
-    pattern: "loadModel\\s*\\(\\s*\\{[^}]*BCI_WINDOWED[\\s\\S]*?day_idx"
+    description: 'Calls loadModel with BCI_WINDOWED and a bciConfig.dayIdx'
+    pattern: "loadModel\\s*\\(\\s*\\{[^}]*BCI_WINDOWED[\\s\\S]*?dayIdx"
   - id: calls-bci-transcribe
     description: 'Calls bciTranscribe({ modelId, neuralData, metadata: true })'
     pattern: "bciTranscribe\\s*\\(\\s*\\{[^}]*modelId[^}]*neuralData"
@@ -13,9 +13,9 @@ tests:
     description: 'Loops over the segments and logs each with timestamps'
     pattern: "for\\s*\\(\\s*const\\s+\\w+\\s+of\\s+segments"
 hints:
-  - "loadModel takes { modelSrc: BCI_WINDOWED, modelConfig: { whisperConfig: {...}, bciConfig: { day_idx } } }."
+  - "loadModel takes { modelSrc: BCI_WINDOWED, modelConfig: { whisperConfig: {...}, bciConfig: { dayIdx } } }."
   - "bciTranscribe({ modelId, neuralData: <path>, metadata: true }) returns an array of segments, each with startMs, endMs, id, append, and text."
-  - "day_idx selects the day-specific projection matrices. Set it to match the recording session your neural file came from. The example default is day 1."
+  - "dayIdx selects the day-specific projection matrices. Set it to match the recording session your neural file came from. The example default is day 1."
 expectedOutput:
   - "▸ Loading BCI model..."
   - "▸ BCI model loaded with ID: model-7f2a"
@@ -34,16 +34,16 @@ questions:
       - text: "It turns the raw neural-signal bytes into the same audio-token space Whisper expects, so the bundled Whisper-style decoder can produce a transcript."
         correct: true
   - id: why-day-idx-must-match
-    text: "What has to be true about `bciConfig.day_idx` for `loadModel` to work correctly with a given neural file?"
+    text: "What has to be true about `bciConfig.dayIdx` for `loadModel` to work correctly with a given neural file?"
     answers:
-      - text: "`day_idx` picks the day-specific projection matrices, and it has to match the recording session the neural file came from."
+      - text: "`dayIdx` picks the day-specific projection matrices, and it has to match the recording session the neural file came from."
         correct: true
-      - text: "`day_idx` controls how many segments `bciTranscribe` returns."
+      - text: "`dayIdx` controls how many segments `bciTranscribe` returns."
         correct: false
-        feedback: "Think about what determines segment count versus what `day_idx` configures."
-      - text: "`day_idx` only affects logging timestamps in the output."
+        feedback: "Think about what determines segment count versus what `dayIdx` configures."
+      - text: "`dayIdx` only affects logging timestamps in the output."
         correct: false
-        feedback: "Check what `day_idx` selects: projection matrices, or log formatting."
+        feedback: "Check what `dayIdx` selects: projection matrices, or log formatting."
 ---
 
 This lesson reads a full neural-signal file in one batch and returns a timed transcript.
@@ -58,11 +58,11 @@ const modelId = await loadModel({
   modelConfig: {
     whisperConfig: {
       language: "en",
-      n_threads: 4,
+      threads: 4,
       temperature: 0.0,
     },
     bciConfig: {
-      day_idx: 1,
+      dayIdx: 1,
     },
   },
 });
@@ -78,7 +78,7 @@ const segments = await bciTranscribe({
 });
 ```
 
-Each segment has a timestamp and a metadata block. We iterate and log the text, the start/end in seconds, the id, and the append flag:
+Each segment has a timestamp and a metadata block. To read those values next to the text, we iterate over `segments`:
 
 ```ts
 for (const segment of segments) {
@@ -90,8 +90,8 @@ for (const segment of segments) {
 }
 ```
 
-The `bciConfig.day_idx` field picks which day-specific projection matrices the model uses. Set it to match the recording session your neural file came from. The example default is day 1.
+The `bciConfig.dayIdx` field picks which day-specific projection matrices the model uses. Set it to match the recording session your neural file came from. The example default is day 1.
 
 The `append` field on each segment tells you whether the new text continues the previous segment or starts a new one. A live UI uses it to decide between overwriting the last caption and appending.
 
-> Note: the Whisper half of the BCI pipeline takes the same `whisperConfig` fields as the standalone Whisper model: language, n_threads, temperature. For batch decode, `n_threads: 4` and `temperature: 0.0` are sensible defaults.
+> Note: the Whisper half of the BCI pipeline takes the same `whisperConfig` fields as the standalone Whisper model: language, threads, temperature. For batch decode, `threads: 4` and `temperature: 0.0` are sensible defaults.

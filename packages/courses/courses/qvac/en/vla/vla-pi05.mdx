@@ -99,7 +99,7 @@ const state = new Float32Array(0);
 const noise = new Float32Array(hparams.chunkSize * hparams.maxActionDim);
 ```
 
-`vla()` takes the model id and prebuilt inputs and returns the same four fields the SmolVLA lesson destructured. `stats` uses the same snake_case `*_ms` fields on both models, so the per-stage timings are interchangeable between lessons.
+`vla()` takes the model id and prebuilt inputs and returns the same four fields the SmolVLA lesson destructured. `stats` uses the same camelCase `*Ms` fields on both models, so the per-stage timings are interchangeable between lessons.
 
 ```ts
 const { actions, actionDim, chunkSize, stats } = await vla({
@@ -117,10 +117,10 @@ console.log(`▸ Got ${chunkSize} action steps of dim ${actionDim}.`);
 console.log(Array.from(actions.subarray(0, actionDim)));
 if (stats) {
   console.log(
-    `▸ Timing: vision=${stats.vision_ms?.toFixed(0)}ms ` +
-      `prefill=${stats.prefill_total_ms?.toFixed(0)}ms ` +
-      `ode=${stats.ode_ms?.toFixed(0)}ms ` +
-      `total=${stats.total_ms?.toFixed(0)}ms`,
+    `▸ Timing: vision=${stats.visionMs?.toFixed(0)}ms ` +
+      `prefill=${stats.prefillTotalMs?.toFixed(0)}ms ` +
+      `ode=${stats.odeMs?.toFixed(0)}ms ` +
+      `total=${stats.totalTime?.toFixed(0)}ms`,
   );
 }
 ```

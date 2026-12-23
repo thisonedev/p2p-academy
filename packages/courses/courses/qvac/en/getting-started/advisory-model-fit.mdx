@@ -57,9 +57,9 @@ questions:
 
 `assessModelFit()` estimated the fit before anything was downloaded. Right before it loads a model, the SDK also runs a second check on its own.
 
-This one reads the model file already on disk and projects whether it fits in device memory with the exact settings you passed to `loadModel()`.
+For that, it reads the downloaded model file and estimates whether the model fits in device memory with the exact settings you passed to `loadModel()`.
 
-The check returns `fit`, `does-not-fit` or `unknown`, without the `likely-` prefix that `assessModelFit()` uses. What the SDK does with that result depends on the `modelFitPolicy` option:
+The result is `fits`, `does-not-fit` or `unknown`, the same three verdicts `assessModelFit()` returns. What the SDK does next depends on the `modelFitPolicy` option:
 
 - `'log'` - the default. After a `does-not-fit` result, the SDK only logs a warning and keeps loading the model;
 - `'refuse'` - the SDK doesn't load the model after `does-not-fit` and throws a `MODEL_FIT_REFUSED` error;

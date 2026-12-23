@@ -1,28 +1,16 @@
 'use strict';
 
-// reapOrphanedQvacWorkers reads the parent PID out of a worker's own socket
-// name; these spawn a real process shaped like one to check that logic.
+// Spawns real processes shaped like an SDK worker, one orphaned and one not.
 
 const test = require('brittle');
 const { spawn } = require('child_process');
+const { once } = require('events');
 const { reapOrphanedQvacWorkers } = require('../../shared/qvac-orphan-reaper.cjs');
 
-function spawnFakeWorker(parentPid) {
-  const script =
-    "process.title = '@qvac/sdk/dist/server/worker.js QVAC_IPC_SOCKET_PATH=/tmp/qvac-worker-"
-    + parentPid + "-abc123-def.sock'; setInterval(() => {}, 1000);";
-  return spawn('node', ['-e', script], { stdio: 'ignore' });
-}
+const TITLE = '/x/node_modules/bare-sidecar/bare /x/node_modules/@qvac/sdk/dist/src/worker/unbundled-shim.js';
+const WORKER = `process.title = ${JSON.stringify(TITLE)}; setInterval(() => {}, 1000);`;
 
-// Current SDK layout ships the entry point at dist/src/worker/index.js
-// instead of dist/server/worker.js; this fixture catches a regression back
-// to matching only the old path.
-function spawnFakeWorkerModernPath(parentPid) {
-  const script =
-    "process.title = '@qvac/sdk/dist/src/worker/index.js QVAC_IPC_SOCKET_PATH=/tmp/qvac-worker-"
-    + parentPid + "-abc123-def.sock'; setInterval(() => {}, 1000);";
-  return spawn('node', ['-e', script], { stdio: 'ignore' });
-}
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function isAlive(pid) {
   try {
@@ -33,48 +21,40 @@ function isAlive(pid) {
   }
 }
 
-test('qvac-orphan-reaper - kills a worker whose recorded parent is dead', async (t) => {
-  const deadPid = 999999; // not a real, running process
-  const worker = spawnFakeWorker(deadPid);
+function killOnTeardown(t, pid) {
   t.teardown(() => {
     try {
-      process.kill(worker.pid, 'SIGKILL');
+      process.kill(pid, 'SIGKILL');
     } catch {}
   });
-  await new Promise((resolve) => setTimeout(resolve, 500));
+}
+
+// The intermediate process exits at once, leaving its child without a parent.
+async function spawnOrphan() {
+  const launcher = `const c = require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(WORKER)}], { detached: true, stdio: 'ignore' }); c.unref(); process.stdout.write(String(c.pid));`;
+  const parent = spawn('node', ['-e', launcher], { stdio: ['ignore', 'pipe', 'ignore'] });
+  let out = '';
+  parent.stdout.on('data', (chunk) => (out += chunk));
+  await once(parent, 'close');
+  return Number(out);
+}
+
+test('qvac-orphan-reaper - kills a worker whose parent is gone', async (t) => {
+  const pid = await spawnOrphan();
+  killOnTeardown(t, pid);
+  await sleep(500);
 
   const killed = await reapOrphanedQvacWorkers();
-  t.ok(killed.some((k) => k.pid === worker.pid), 'the fake orphan is in the killed list');
+  t.ok(killed.some((k) => k.pid === pid), 'the orphan is in the killed list');
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  t.absent(isAlive(worker.pid), 'the fake orphan is actually dead');
-});
-
-test('qvac-orphan-reaper - kills a modern-layout worker whose recorded parent is dead', async (t) => {
-  const deadPid = 999998; // not a real, running process
-  const worker = spawnFakeWorkerModernPath(deadPid);
-  t.teardown(() => {
-    try {
-      process.kill(worker.pid, 'SIGKILL');
-    } catch {}
-  });
-  await new Promise((resolve) => setTimeout(resolve, 500));
-
-  const killed = await reapOrphanedQvacWorkers();
-  t.ok(killed.some((k) => k.pid === worker.pid), 'the fake modern-layout orphan is in the killed list');
-
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  t.absent(isAlive(worker.pid), 'the fake modern-layout orphan is actually dead');
+  await sleep(300);
+  t.absent(isAlive(pid), 'the orphan is actually dead');
 });
 
 test('qvac-orphan-reaper - leaves a worker whose parent is alive', async (t) => {
-  const worker = spawnFakeWorker(process.pid);
-  t.teardown(() => {
-    try {
-      process.kill(worker.pid, 'SIGKILL');
-    } catch {}
-  });
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  const worker = spawn('node', ['-e', WORKER], { stdio: 'ignore' });
+  killOnTeardown(t, worker.pid);
+  await sleep(500);
 
   const killed = await reapOrphanedQvacWorkers();
   t.absent(killed.some((k) => k.pid === worker.pid), 'a worker with a live parent is not touched');

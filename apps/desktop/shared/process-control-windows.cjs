@@ -63,7 +63,7 @@ function killPid(pid, _signal) {
 }
 
 /**
- * Every running process as a `pid command-line` line. Uses CIM rather than
+ * Every running process as a `pid parent-pid command-line` line. Uses CIM rather than
  * wmic, which Windows 11 24H2 removed. Async: spawning powershell.exe here
  * measured 4+ seconds (mostly its own startup), which would otherwise block
  * the event loop for every caller that runs this after each exec.
@@ -77,7 +77,7 @@ async function listProcesses() {
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }',
+        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)" }',
       ],
       { encoding: 'utf8', windowsHide: true },
     );

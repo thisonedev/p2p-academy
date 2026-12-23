@@ -122,6 +122,35 @@ test('buildLesson - a slow SDK call names itself while it runs', async (t) => {
   t.absent(/loadModel/.test(err), 'and the call every lesson makes is never worth one');
 });
 
+// The SDK sets `requestId` and `stats` on the promise itself, and the trace
+// wrapper once returned a new promise without them.
+test('buildLesson - a traced SDK promise keeps its extra fields', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'academy-fields-'));
+  t.teardown(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(
+    path.join(dir, 'sdk.mjs'),
+    'export const transcribe = () => Object.assign(Promise.resolve("text"), { stats: Promise.resolve({ audioDuration: 5354 }) });\n'
+      + 'export const close = async () => {};\n',
+  );
+  const built = buildLesson({
+    source:
+      'import { transcribe } from "@qvac/sdk";\n'
+      + 'async function main() { const run = transcribe({}); console.log(await run, (await run.stats)?.audioDuration); }\n'
+      + 'main();\n',
+    cwd: COURSES,
+  }).replace(/^import \{[^}]*\} from ".*";$/m, (line) => line.replace(/from ".*";$/, 'from "./sdk.mjs";'));
+  fs.writeFileSync(path.join(dir, 'lesson.mjs'), built);
+
+  const child = spawn(process.execPath, [path.join(dir, 'lesson.mjs')], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const timer = setTimeout(() => child.kill('SIGKILL'), 10_000);
+  let out = '';
+  child.stdout.on('data', (d) => (out += d));
+  await new Promise((resolve) => child.on('exit', resolve));
+  clearTimeout(timer);
+
+  t.ok(/^text 5354$/m.test(out), 'the result and its stats are both printed');
+});
+
 // The preamble is a template string, where an unescaped `\b` turns into a
 // backspace character, so its message patterns matched nothing and Stop
 // printed the SDK's shutdown error.
@@ -198,8 +227,8 @@ test('buildLesson - a top-level-await lesson still reports that it finished', (t
 // code it was sent, so a changed build stops this version working with the last.
 // Change a hash only for a release that is meant to do that.
 const PINNED_PEER_BUILDS = {
-  bare: '28b8844aecdb7b3e',
-  node: '33c51f403e50abf4',
+  bare: '26e169eb0dfc3fe7',
+  node: 'b5e1e3197f105b5a',
 };
 
 test('buildLesson - the build a paired device is sent stays the same between versions', (t) => {

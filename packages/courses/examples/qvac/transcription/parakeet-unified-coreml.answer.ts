@@ -12,7 +12,7 @@ console.log("▸ Loading Parakeet Unified with its Core ML encoder sidecar...");
 const modelId = await loadModel({
   modelSrc: PARAKEET_UNIFIED_0_6B_Q4_0,
   modelType: "parakeet-transcription",
-  modelConfig: { useGPU: true },
+  modelConfig: { useGpu: true },
 });
 
 const info = await getModelInfo({ name: "PARAKEET_UNIFIED_0_6B_Q4_0" });

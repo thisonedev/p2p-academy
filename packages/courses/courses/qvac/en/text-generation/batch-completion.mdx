@@ -16,7 +16,7 @@ tests:
     description: 'Awaits the ordered results'
     pattern: "await\\s+run\\.results"
 hints:
-  - "Load LLAMA_3_2_1B_INST_Q4_0 with modelConfig: { ctx_size: 4096, parallel: 4 }."
+  - "Load LLAMA_3_2_1B_INST_Q4_0 with modelConfig: { ctxSize: 4096, parallel: 4 }."
   - "batchCompletion({ modelId, prompts }) takes an array of prompts with an id, a history and generationParams."
   - "Loop over run.events with for await, then await run.results, run.ids and run.stats."
 expectedOutput:
@@ -73,13 +73,13 @@ For several histories, the SDK has a function called `batchCompletion()`. It tak
 
 Batched decoding needs more than one sequence slot on the model. The `parallel` option in `modelConfig` sets the number of slots and splits the KV cache evenly across them.
 
-The default for `parallel` is 1, which keeps batching off. With `ctx_size: 4096` and `parallel: 4`, a slot gets about 1024 tokens of context:
+The default for `parallel` is 1, which keeps batching off. With `ctxSize: 4096` and `parallel: 4`, a slot gets about 1024 tokens of context:
 
 ```ts
 const modelId = await loadModel({
   modelSrc: LLAMA_3_2_1B_INST_Q4_0,
   modelType: "llm",
-  modelConfig: { ctx_size: 4096, parallel: 4 },
+  modelConfig: { ctxSize: 4096, parallel: 4 },
 });
 ```
 
@@ -92,23 +92,23 @@ const run = batchCompletion({
     {
       id: "cherry",
       history: [{ role: "user", content: "Reply with only the word CHERRY." }],
-      generationParams: { temp: 0, seed: 42, predict: 16 },
+      generationParams: { temperature: 0, seed: 42, predict: 16 },
     },
     {
       id: "banana",
       history: [{ role: "user", content: "Reply with only the word BANANA." }],
-      generationParams: { temp: 0, seed: 42, predict: 16 },
+      generationParams: { temperature: 0, seed: 42, predict: 16 },
     },
     {
       id: "grape",
       history: [{ role: "user", content: "Reply with only the word GRAPE." }],
-      generationParams: { temp: 0, seed: 42, predict: 16 },
+      generationParams: { temperature: 0, seed: 42, predict: 16 },
     },
   ],
 });
 ```
 
-`batchCompletion()` returns a run object. Its `events` property merges the prompts' streams into one. An item in that stream pairs an `id` with an `event` of the type `completion()` emits. Printing that id in front of the `contentDelta` text labels the output by prompt:
+`batchCompletion()` returns a run object. Its `events` property merges the prompts' streams into one. An item in that stream pairs an `id` with an `event` of the type `completion()` emits. We put that id in front of the `contentDelta` text to label the output by prompt:
 
 ```ts
 for await (const { id, event } of run.events) {

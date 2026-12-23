@@ -10,8 +10,8 @@ tests:
     description: 'Sets upscaler.type to esrgan'
     pattern: "type\\s*:\\s*[\"']esrgan[\"']"
   - id: sets-model-src
-    description: 'Sets upscaler.model_src'
-    pattern: "model_src\\s*:"
+    description: 'Sets upscaler.modelSrc'
+    pattern: "modelSrc\\s*:"
   - id: uses-upscale-option
     description: 'Passes the upscale option to diffusion'
     pattern: "upscale\\s*:"
@@ -19,7 +19,7 @@ tests:
     description: 'Loads with modelType sdcpp-generation'
     pattern: "sdcpp-generation"
 hints:
-  - "Configure the upscaler once at load time: modelConfig.upscaler = { type: 'esrgan', model_src, tile_size? }. Then every diffusion() invocation can opt in by passing upscale: true."
+  - "Configure the upscaler once at load time: modelConfig.upscaler = { type: 'esrgan', modelSrc, tileSize? }. Then every diffusion() invocation can opt in by passing upscale: true."
   - "Pass upscale: { repeats: N } to compound the scale factor across sequential passes. repeats: 2 on an x4 model produces a 16x upscale."
   - "Use a small source size when you plan to upscale. Each pass multiplies the dimensions, so a 128x128 input at repeats: 2 ends up at 2048x2048."
 expectedOutput:
@@ -62,7 +62,7 @@ questions:
 
 Diffusion can produce a sharp image at the resolution you ask for, but the absolute ceiling is bounded by VRAM. To go past it, you pair the diffusion model with an ESRGAN upscaler at load time. `diffusion()` then runs the model and the upscaler in sequence, returning the upscaled PNG.
 
-`modelConfig.upscaler` holds the upscaler settings: an object with a `type`, a `model_src`, and an optional `tile_size`. Once it's set, every `diffusion()` invocation in that session can opt in by passing an `upscale` option.
+`modelConfig.upscaler` holds the upscaler settings: an object with a `type`, a `modelSrc`, and an optional `tileSize`. Once it's set, every `diffusion()` invocation in that session can opt in by passing an `upscale` option.
 
 The `upscale` option takes one of three forms:
 
@@ -75,8 +75,8 @@ Set those three fields on `loadModel` once:
 ```ts
 upscaler: {
   type: "esrgan",
-  model_src: REALESRGAN_X4PLUS_ANIME_6B,
-  tile_size: 128,
+  modelSrc: REALESRGAN_X4PLUS_ANIME_6B,
+  tileSize: 128,
 },
 ```
 

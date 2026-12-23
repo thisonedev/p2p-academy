@@ -39,7 +39,7 @@ test('exec-network - model constants are found after the import rewrite', (t) =>
 test('exec-network - a model that is only assessed is not one the run needs', (t) => {
   const assessOnly = `import { assessModelFit, ${cached}, ${huge} } from "@qvac/sdk";
     const result = await assessModelFit({
-      models: [{ modelSrc: ${cached} }, { modelSrc: ${huge}, modelConfig: { ctx_size: (8192) } }],
+      models: [{ modelSrc: ${cached} }, { modelSrc: ${huge}, modelConfig: { ctxSize: (8192) } }],
     });`;
   t.alike(referencedModels(assessOnly), []);
   t.alike(detectNetworkNeed(assessOnly).missingModels, []);

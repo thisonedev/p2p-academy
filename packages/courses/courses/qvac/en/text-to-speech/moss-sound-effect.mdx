@@ -25,7 +25,7 @@ tests:
     description: 'Saves the samples with saveWav()'
     pattern: "saveWav\\(\\s*samples"
 hints:
-  - "Load AUDIOGEN_MOSS_SFX_V2_Q8_0.src with modelType: 'tts-ggml' and modelConfig: { ttsEngine: 'moss-sfx', useGPU: true, seed: 42 }."
+  - "Load AUDIOGEN_MOSS_SFX_V2_Q8_0.src with modelType: 'tts-ggml' and modelConfig: { ttsEngine: 'moss-sfx', useGpu: true, seed: 42 }."
   - "Pass the sound description as text to textToSpeech() with stream: false, seconds: 2 and steps: 20."
   - "Await result.buffer, check result.done and result.sampleRate, then pass the samples to saveWav()."
 expectedOutput:
@@ -77,7 +77,7 @@ MOSS-SoundEffect is packaged as a single Q8_0 file of about 3.5 GB that holds it
 To load it, we pass `AUDIOGEN_MOSS_SFX_V2_Q8_0.src` as `modelSrc` and set three options in `modelConfig`:
 
 - `ttsEngine: "moss-sfx"` - selects MOSS-SoundEffect.
-- `useGPU: true` - runs inference on the GPU through Metal, CUDA, Vulkan or OpenCL, if the machine supports any of them.
+- `useGpu: true` - runs inference on the GPU through Metal, CUDA, Vulkan or OpenCL, if the machine supports any of them.
 - `seed` - sets the seed for the diffusion noise. The default is 0, which makes each description repeat its clip.
 
 We set all three options as follows:
@@ -86,7 +86,7 @@ We set all three options as follows:
 const modelId = await loadModel({
   modelSrc: AUDIOGEN_MOSS_SFX_V2_Q8_0.src,
   modelType: "tts-ggml",
-  modelConfig: { ttsEngine: "moss-sfx", useGPU: true, seed: 42 },
+  modelConfig: { ttsEngine: "moss-sfx", useGpu: true, seed: 42 },
 });
 console.log(`▸ Model loaded: ${modelId}`);
 ```

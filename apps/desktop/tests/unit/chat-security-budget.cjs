@@ -18,7 +18,7 @@ const chatPath = require.resolve('../../electron/chat.cjs');
 const sdkPath = require.resolve('@qvac/sdk');
 
 // The 0.6B preset is the one pickDefaultChatModel reaches for first. Every
-// preset gets the same window, the ctx_size ensureLoaded asks the addon for.
+// preset gets the same window, the ctxSize ensureLoaded asks the addon for.
 const SMALL_MODEL = 'Qwen3-0.6B-Q4_0.gguf';
 const MODEL_WINDOW = 4096;
 const approxTokens = (text) => Math.ceil(text.length / 4);

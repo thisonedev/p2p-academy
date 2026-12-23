@@ -26,9 +26,9 @@ const IMAGE_MODELS = {
       modelType: 'sdcpp-generation',
       modelConfig: { llmModelSrc: sdk.QWEN3_4B_INST_Q4_K_M, vaeModelSrc: sdk.FLUX_2_KLEIN_4B_VAE },
     }),
-    // FLUX's guidance-distilled sampling needs its own cfg_scale/guidance
+    // FLUX's guidance-distilled sampling needs its own cfgScale/guidance
     // pair; SD 2.1's classifier-free defaults would wash the image out.
-    genArgs: { guidance: 3.5, cfg_scale: 1 },
+    genArgs: { guidance: 3.5, cfgScale: 1 },
   },
 };
 
@@ -44,10 +44,10 @@ const VIDEO_MODELS = {
         device: 'gpu',
         t5XxlModelSrc: sdk.UMT5_XXL_FP16,
         vaeModelSrc: sdk.WAN_2_1_COMFYUI_REPACKAGED_VAE,
-        diffusion_fa: true,
-        offload_to_cpu: true,
+        diffusionFlashAttention: true,
+        offloadToCpu: true,
         vae_on_cpu: true,
-        vae_tiling: true,
+        vaeTiling: true,
       },
     }),
   },
@@ -131,16 +131,16 @@ async function generateVideo(prompt, modelKey, frames, steps) {
     modelId,
     mode: 'txt2vid',
     prompt,
-    negative_prompt: 'blurry, low quality, static, jittery, watermark',
+    negativePrompt: 'blurry, low quality, static, jittery, watermark',
     width: 480,
     height: 832,
-    video_frames: frames || 17,
+    videoFrames: frames || 17,
     fps: 16,
     steps: steps || 30,
-    cfg_scale: 6.0,
-    flow_shift: 3.0,
+    cfgScale: 6.0,
+    flowShift: 3.0,
     seed: 42,
-    vae_tiling: true,
+    vaeTiling: true,
   });
   currentVideoRequestId = requestId;
   try {

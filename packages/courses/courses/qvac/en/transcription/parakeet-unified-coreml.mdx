@@ -16,7 +16,7 @@ tests:
     description: 'Passes modelId and audioChunk to transcribe'
     pattern: "transcribe\\s*\\(\\s*\\{[^}]*modelId[^}]*audioChunk"
 hints:
-  - "Load PARAKEET_UNIFIED_0_6B_Q4_0 with modelType: 'parakeet-transcription' and modelConfig: { useGPU: true }."
+  - "Load PARAKEET_UNIFIED_0_6B_Q4_0 with modelType: 'parakeet-transcription' and modelConfig: { useGpu: true }."
   - "getModelInfo({ name: 'PARAKEET_UNIFIED_0_6B_Q4_0' }) resolves to an object whose cacheFiles array has a filename on every entry."
   - "transcribe({ modelId, audioChunk: './examples/qvac/transcription/input/sample-16khz.wav' }) resolves to the text. Throw an Error when text.trim() is empty."
 expectedOutput:
@@ -77,11 +77,11 @@ In this lesson, we'll use Parakeet Unified, an English-only model that serves ba
 const modelId = await loadModel({
   modelSrc: PARAKEET_UNIFIED_0_6B_Q4_0,
   modelType: "parakeet-transcription",
-  modelConfig: { useGPU: true },
+  modelConfig: { useGpu: true },
 });
 ```
 
-`useGPU: true` enables the GPU backend of ggml. The Q4 GGUF is 395 MB, and the sidecar adds 461 MB to the first download.
+`useGpu: true` enables the GPU backend of ggml. The Q4 GGUF is 395 MB, and the sidecar adds 461 MB to the first download.
 
 To see what the SDK placed in its cache, read the model's files from `getModelInfo()` as follows:
 

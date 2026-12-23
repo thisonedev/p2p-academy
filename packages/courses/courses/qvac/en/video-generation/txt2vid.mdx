@@ -15,8 +15,8 @@ tests:
     description: 'Calls video() with mode txt2vid'
     pattern: "video\\s*\\(\\s*\\{[^}]*mode\\s*:\\s*[`'\"]txt2vid[`'\"]"
   - id: passes-frames
-    description: 'Sets video_frames option'
-    pattern: "video_frames\\s*:\\s*\\d+"
+    description: 'Sets videoFrames option'
+    pattern: "videoFrames\\s*:\\s*\\d+"
   - id: passes-fps
     description: 'Sets fps option'
     pattern: "fps\\s*:\\s*\\d+"
@@ -24,8 +24,8 @@ tests:
     description: 'Awaits outputs and writes an .avi file'
     pattern: "writeFileSync\\s*\\([^)]*\\.avi|outputs\\[0\\]!"
 hints:
-  - "video({ mode: 'txt2vid', prompt, video_frames, fps }) is the basic call. Same result.outputs Promise of Uint8Array of AVI bytes."
-  - "video_frames must satisfy 4*k + 1, so 17, 33, 49, 65, 81 are valid. Going beyond 81 can degrade quality on smaller models."
+  - "video({ mode: 'txt2vid', prompt, videoFrames, fps }) is the basic call. Same result.outputs Promise of Uint8Array of AVI bytes."
+  - "videoFrames must satisfy 4*k + 1, so 17, 33, 49, 65, 81 are valid. Going beyond 81 can degrade quality on smaller models."
   - "At 16 fps, 17 frames is about 1.06 s, 33 frames is about 2.06 s. Pick short and refine later."
 expectedOutput:
   - "Generated 1 video"
@@ -33,14 +33,14 @@ questions:
   - id: what-determines-clip-length
     text: "What determines how long the generated clip is?"
     answers:
-      - text: "Only fps; `video_frames` only affects image quality, and duration is untouched."
+      - text: "Only fps; `videoFrames` only affects image quality, and duration is untouched."
         correct: false
-        feedback: "Check what the concept paragraph says `video_frames` and fps determine together."
-      - text: "`video_frames` and fps together; more frames at the same fps means a longer clip."
+        feedback: "Check what the concept paragraph says `videoFrames` and fps determine together."
+      - text: "`videoFrames` and fps together; more frames at the same fps means a longer clip."
         correct: true
       - text: "The width and height of the video."
         correct: false
-        feedback: "Think about which options control duration, and which control resolution."
+        feedback: "Think about the options that control duration and the ones that control resolution."
   - id: why-smaller-dimensions
     text: "What is a key consideration behind `video()` using a smaller `width` and `height` than a typical image-generation call?"
     answers:
@@ -58,7 +58,7 @@ Now that we have a video model in memory, let's make our first clip.
 
 `video()` returns the same return type as `diffusion()`: `outputs` is a `Promise<Uint8Array[]>`, and outputs is `AVI` bytes instead of `PNG`. We save it to disk with the same `fs.writeFileSync` pattern.
 
-Frame count and framerate together determine video length. `video_frames: 17, fps: 16` is roughly one second of video. We bump `video_frames` and we get longer clips at proportionally higher inference cost.
+Frame count and framerate together determine video length. `videoFrames: 17, fps: 16` is roughly one second of video. We bump `videoFrames` and we get longer clips at proportionally higher inference cost.
 
 Wan 2.1 T2V is three files: T5-XXL (text encoder), VAE (decoder), diffusion model. The `loadModel()` invocation mirrors I2V's, but T5-XXL replaces the vision tower:
 
@@ -74,7 +74,7 @@ const videoId = await loadModel({
 });
 ```
 
-The `txt2vid` `video({ ... })` matches `img2vid`'s, but with `mode: "txt2vid"` and without an `init_image`:
+The `txt2vid` `video({ ... })` matches `img2vid`'s, but with `mode: "txt2vid"` and without an `initImage`:
 
 ```ts
 const result = video({
@@ -83,7 +83,7 @@ const result = video({
   prompt: "a colorful bird flapping its wings",
   width: 480,
   height: 832,
-  video_frames: 17,
+  videoFrames: 17,
   fps: 16,
 });
 ```

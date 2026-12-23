@@ -138,7 +138,6 @@
       "peerUserDataSchema": "const",
       "playgroundCredentialNameSchema": "const",
       "playgroundCredentialSetSchema": "const",
-      "ragIndexBackendSchema": "const",
       "stateKeySchema": "const",
       "stateSetSchema": "const",
       "stateValueSchema": "const",

@@ -3,9 +3,9 @@ title: "Send a single image to a completion"
 sourceExample: "packages/sdk/examples/llamacpp-multimodal.ts"
 platforms: ['node']
 tests:
-  - id: has-attachments-array
-    description: 'Uses an attachments array on a history message'
-    pattern: "attachments\\s*:\\s*\\[\\s*\\{[^}]*path"
+  - id: has-media-part
+    description: 'Uses a media part in the content of a history message'
+    pattern: "type\\s*:\\s*[`\"']media[`\"'][^}]*path"
   - id: points-to-file
     description: 'The path field is a string ending in an image extension'
     pattern: "path\\s*:\\s*[`'\"][\\s\\S]*?\\.(?:jpg|jpeg|png|webp)"
@@ -16,55 +16,64 @@ tests:
     description: 'Streams result.tokenStream to stdout'
     pattern: "for\\s+await\\s*\\(\\s*const\\s+\\w+\\s+of\\s+result\\.tokenStream"
 hints:
-  - "Add attachments: [{ path: '/abs/path/to/image.png' }] to any user message. The file must exist on disk."
+  - "Make content an array of parts: { type: 'media', path: '...' } then { type: 'text', text: '...' }. The file must exist on disk."
   - "The path is a string, not a buffer. The SDK reads the file for you."
-  - "Same completion({ modelId, history, stream }) call as text. One extra field on the message."
+  - "Same completion({ modelId, history, stream }) call as text. Only content changes."
 expectedOutput:
   - "(streamed completion output describing the image)"
 questions:
-  - id: what-attachments-path-needs
-    text: "What does `attachments[].path` need to contain to point the model at an image?"
+  - id: what-media-path-needs
+    text: "What does the `path` of a `media` part need to contain to point the model at an image?"
     answers:
       - text: "A URL the SDK downloads before the completion runs."
         correct: false
-        feedback: "Re-read what attachments[].path points to."
+        feedback: "Re-read what the path of a media part points to."
       - text: "A base64-encoded string of the image data."
         correct: false
         feedback: "Check what type the concept paragraph gives for the path field."
       - text: "A string path to a real file already on disk; the SDK reads the bytes itself."
         correct: true
-  - id: completion-without-projector
-    text: "What happens if a multimodal completion runs without the projector loaded?"
+  - id: content-parts
+    text: "How does a user turn send an image together with a question?"
     answers:
-      - text: "`completion()` fails before it can run."
+      - text: "`content` holds the question and a second field on the message holds the image."
         correct: false
-        feedback: "Check what actually happens: a thrown error, or a silent behavior change."
-      - text: "The model silently ignores the attachment and responds as if no image was attached."
+        feedback: "Check which field of the message holds the image."
+      - text: "`content` is an array with a `media` part and a `text` part."
         correct: true
-      - text: "The SDK loads the projector automatically the moment it's needed."
+      - text: "Two separate messages, one for the image and one for the question."
         correct: false
-        feedback: "Think about whether the projector loads on its own, or has to be there from the start."
+        feedback: "Count the entries in the `history` of the example."
 ---
 
 Now that we have a multimodal model in memory, it's time to give it an image.
 
-The multimodal model takes a prompt that includes an image as well as text. We tell it what to look at by attaching an image file to a user message. `attachments[].path` is the only thing it needs, a string path to a real file on disk.
+To do that, we make the `content` of a user turn an array of parts instead of a string:
 
-We don't swap the chat structure. We add `attachments` to the existing `history` message we already use for text completions.
+- `{ type: "media", path }` - an image, as a string path to a real file on disk;
+- `{ type: "text", text }` - the question about it.
 
-The SDK reads the bytes, then the projector encodes them before the message reaches the LLM. We add one extra field to the existing history entry:
+Before that message reaches the LLM, the SDK reads the file and the projector encodes it. We write the turn like this:
 
 ```ts
-attachments: [{ path: "./examples/qvac/multimodal/input/cat.png" }],
+const history = [
+  {
+    role: "user",
+    content: [
+      { type: "media", path: "./examples/qvac/multimodal/input/cat.png" },
+      { type: "text", text: "What's in this image?" },
+    ] satisfies HistoryContentPart[],
+  },
+];
 ```
 
-Running `completion()` kicks off multimodal completion. We just add an `attachments` array to the user message:
+The `completion()` call is the same as for text:
 
 ```ts
 const result = completion({ modelId: multimodalId, history, stream: true });
 ```
 
-We also print a trailing `\n` once the stream ends:
+After the stream ends, we write a trailing `\n`:
 
 ```ts
 for await (const token of result.tokenStream) {
@@ -75,4 +84,4 @@ process.stdout.write("\n");
 
 The path is relative to where we run the script from, or absolute if we prefer. We drop any local `.jpg` or `.png` at the path we pass in.
 
-> Note: the multimodal model needs the projector loaded (from the previous lesson) to interpret the image. If `projectionModelSrc` was missing, the model would silently ignore the attachment and respond as if no image was attached.
+> Note: the model needs the projector to read the image, so keep `projectionModelSrc` in the `modelConfig` you load with.

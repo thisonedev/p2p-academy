@@ -87,7 +87,7 @@ const modelId = await loadModel({
     language: "en",
     mossCodecDecoderModelSrc: TTS_CODEC_DECODER_MOSS_TTS_F16,
     streamChunkTokens: 25,
-    useGPU: true,
+    useGpu: true,
     seed: 7,
   },
 });
@@ -98,7 +98,7 @@ console.log(`▸ Model loaded: ${modelId}`);
 
 - `streamChunkTokens` turns on streaming in chunks: `stream: true` then delivers audio every 25 frames while generation continues. If we leave it out, the audio is emitted in one piece when synthesis ends.
 - `language` adds a language hint to the model prompt.
-- `useGPU` requests a GPU backend. Without it, MOSS runs on the CPU. If we set it and no GPU backend is usable, MOSS falls back to the CPU.
+- `useGpu` requests a GPU backend. Without it, MOSS runs on the CPU. If we set it and no GPU backend is usable, MOSS falls back to the CPU.
 
 MOSS synthesizes the whole text at once instead of sentence by sentence. A `[pause 1.0s]` marker in the text inserts a silence of roughly that length. To measure how soon the audio starts, the loop logs the elapsed time on the first sample:
 

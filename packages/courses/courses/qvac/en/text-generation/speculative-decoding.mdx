@@ -1,0 +1,81 @@
+---
+title: "Speed up a completion with speculative decoding"
+sourceExample: "packages/sdk/examples/completion/completion-mtp.ts"
+platforms: ['node']
+tests:
+  - id: sets-spec-type
+    description: "Sets specType: 'draft-mtp'"
+    pattern: "specType\\s*:\\s*['\\\"]draft-mtp['\\\"]"
+  - id: logs-draft-tokens
+    description: "Logs the accepted draft tokens"
+    pattern: "draftAcceptedTokens"
+hints:
+  - "Add `specType: 'draft-mtp'` to the `modelConfig` of `loadModel()`."
+  - "Await `final`, then read `stats?.draftTokens` and `stats?.draftAcceptedTokens`."
+expectedOutput:
+  - "▸ Drafted:"
+  - "▸ Accepted:"
+questions:
+  - id: what-is-drafted
+    text: "What happens to the drafted tokens?"
+    answers:
+      - text: "They replace the model's own output without a check."
+        correct: false
+        feedback: "Re-read how the first paragraph describes the draft."
+      - text: "The model checks them and keeps the longest matching run."
+        correct: true
+      - text: "They are saved for the next request."
+        correct: false
+        feedback: "Think about when the draft is verified."
+  - id: mtp
+    text: "Where does the helper come from in this lesson?"
+    answers:
+      - text: "From a second model you load separately."
+        correct: false
+        feedback: "Look at how many models the script loads."
+      - text: "From layers inside the model file."
+        correct: true
+      - text: "From a server on the network."
+        correct: false
+        feedback: "Consider where the weights live."
+  - id: when-slow
+    text: "When does drafting slow you down?"
+    answers:
+      - text: "When the prompt is short."
+        correct: false
+        feedback: "Check the paragraph after the second block."
+      - text: "When the temperature is 0."
+        correct: false
+        feedback: "Think about what makes drafted work wasted."
+      - text: "When the model rejects most drafts."
+        correct: true
+---
+
+The model writes a reply one token at a time, so a long answer keeps your user waiting. With a technique called speculative decoding, the SDK can produce several tokens in one step. A cheaper helper drafts a few tokens ahead, and the model checks them together. It keeps the longest matching run.
+
+Some models have such a helper inside their weights, as multi-token-prediction (MTP) layers. We turn it on for an MTP build of Qwen3.5 0.8B through `specType`:
+
+```ts
+const modelId = await loadModel({
+  modelSrc: QWEN3_5_0_8B_MTP_Q4_K_M,
+  modelConfig: { ctxSize: 4096, specType: "draft-mtp", specDraftNMax: 3 },
+});
+```
+
+That configuration also sets `specDraftNMax`, the most tokens the helper can suggest at a time. The reply only gets faster when the model agrees with them. The completion stats show how often that happens:
+
+```ts
+const final = await completion({
+  modelId,
+  history: [{ role: "user", content: "Count from one to twenty in words." }],
+  stream: false,
+  generationParams: { temperature: 0, seed: 42, predict: 128 },
+}).final;
+
+console.log(`▸ Drafted: ${final.stats?.draftTokens}`);
+console.log(`▸ Accepted: ${final.stats?.draftAcceptedTokens}`);
+```
+
+A high share of accepted tokens means the reply took fewer steps. When the model rejects most of them, the helper's work is pure overhead, so compare `tokensPerSecond` with the setting on and off.
+
+> Note: `topLogprobs` isn't supported while speculative decoding is on.

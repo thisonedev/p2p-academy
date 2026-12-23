@@ -22,7 +22,7 @@ tests:
     description: 'Awaits result.text'
     pattern: "await\\s+result\\.text"
 hints:
-  - "Load TTS_MOSS_SPEECH_Q8_0 with modelType: 'tts-ggml' and modelConfig: { ttsEngine: 'moss-speech', mossSpeechCodecModelSrc: TTS_CODEC_MOSS_SPEECH_F16, useGPU: true, seed: 42 }."
+  - "Load TTS_MOSS_SPEECH_Q8_0 with modelType: 'tts-ggml' and modelConfig: { ttsEngine: 'moss-speech', mossSpeechCodecModelSrc: TTS_CODEC_MOSS_SPEECH_F16, useGpu: true, seed: 42 }."
   - "Pass the question as text to textToSpeech() with stream: false and textReply: true. Also set greedy, maxNewTokens, maxReplySeconds and systemPrompt."
   - "Await result.buffer and result.text, then log the reply and the number of audio samples."
 expectedOutput:
@@ -43,7 +43,7 @@ questions:
         correct: true
       - text: "The question is read as text instead of audio."
         correct: false
-        feedback: "Check which field holds the question and which one sets the reply format."
+        feedback: "Find the field that holds the question and the field that sets the reply format."
   - id: system-prompt
     text: "What does `systemPrompt` do in a MOSS-Speech request?"
     answers:
@@ -76,7 +76,7 @@ By default, MOSS-Speech speaks its answer. With `textReply: true`, `textToSpeech
 
 We pass the language model as `modelSrc` and the codec as `mossSpeechCodecModelSrc`. `modelConfig` takes two more settings:
 
-- `useGPU: true` - moves inference to the GPU through Metal, CUDA, Vulkan or OpenCL, whichever the machine supports.
+- `useGpu: true` - moves inference to the GPU through Metal, CUDA, Vulkan or OpenCL, whichever the machine supports.
 - `seed` - sets the RNG seed, which makes sampled replies reproducible.
 
 We put MOSS-Speech on the GPU and set its seed:
@@ -88,7 +88,7 @@ const modelId = await loadModel({
   modelConfig: {
     ttsEngine: "moss-speech",
     mossSpeechCodecModelSrc: TTS_CODEC_MOSS_SPEECH_F16,
-    useGPU: true,
+    useGpu: true,
     seed: 42,
   },
 });

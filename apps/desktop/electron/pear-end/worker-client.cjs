@@ -5,7 +5,7 @@
 const RPC = require('bare-rpc');
 const { EventEmitter } = require('events');
 const CMD = require('../../shared/rpc-commands.cjs');
-const { resolveBareBin } = require('../../shared/bare-bin.cjs');
+const { resolveBareBin, resolveSdkBareBin } = require('../../shared/bare-bin.cjs');
 const { diagnoseNativeAddonError } = require('../linux-lib-hint.cjs');
 const { codedError, fromErrorBody } = require('../../shared/coded-error.cjs');
 
@@ -230,6 +230,7 @@ async function init({
     bootstrap,
     execPath: execPath || process.execPath,
     bareRuntimeBinPath: resolveBareBin(),
+    sdkBareBinPath: resolveSdkBareBin(),
     secretScheme,
     attestation,
     revokedDevices,

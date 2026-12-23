@@ -23,15 +23,15 @@ async function main() {
   let pauseResultPromise;
   const progressTask = (async () => {
     for await (const tick of handle.progressStream) {
-      const phase = tick.is_train ? "train" : "val";
+      const phase = tick.isTrain ? "train" : "val";
       console.log(
-        `▸ epoch=${tick.current_epoch + 1} step=${tick.global_steps} ` +
-          `batch=${tick.current_batch}/${tick.total_batches} ${phase} ` +
+        `▸ epoch=${tick.currentEpoch + 1} step=${tick.globalSteps} ` +
+          `batch=${tick.currentBatch}/${tick.totalBatches} ${phase} ` +
           `loss=${tick.loss?.toFixed(4)} acc=${tick.accuracy?.toFixed(4)} ` +
-          `eta=${Math.round(tick.eta_ms / 1000)}s`,
+          `eta=${Math.round(tick.etaMs / 1000)}s`,
       );
 
-      if (!pauseRequested && tick.global_steps >= 4) {
+      if (!pauseRequested && tick.globalSteps >= 4) {
         pauseRequested = true;
         pauseResultPromise = finetune({ operation: "pause", modelId });
       }

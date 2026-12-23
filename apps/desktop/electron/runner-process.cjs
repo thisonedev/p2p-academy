@@ -21,6 +21,7 @@ const {
   lessonShimPath,
   LESSON_SHIMS,
   fileSpecifier,
+  importOnlyEntry,
 } = require('../shared/portable-lesson-imports.cjs');
 const { LESSON_DONE_MARKER } = require('../shared/lesson-done.cjs');
 const { TEARDOWN_NAMES, TEARDOWN_CODES } = require('./teardown-noise.cjs');
@@ -258,7 +259,8 @@ function resolveImport(spec, runtime, portable) {
   try {
     return fileSpecifier(parentRequire.resolve(spec));
   } catch {
-    return spec;
+    const entry = importOnlyEntry(spec);
+    return entry ? fileSpecifier(entry) : spec;
   }
 }
 
@@ -615,7 +617,8 @@ function __academyTrace(bindings) {
       // A streaming call returns its handle at once; the tick says the call
       // came back, not that the stream is drained.
       if (result && typeof result.then === "function") {
-        return result.then((v) => { settled(); return v; }, (err) => { settled(); throw err; });
+        // The SDK sets fields such as requestId and stats on the promise itself.
+        return Object.assign(result.then((v) => { settled(); return v; }, (err) => { settled(); throw err; }), result);
       }
       settled();
       return result;

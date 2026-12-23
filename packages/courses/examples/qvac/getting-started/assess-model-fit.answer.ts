@@ -4,23 +4,20 @@ import {
   QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL,
 } from "@qvac/sdk";
 
+const candidates = [QWEN3_600M_INST_Q4, QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL];
+
 async function main() {
   const result = await assessModelFit({
-    models: [
-      { modelSrc: QWEN3_600M_INST_Q4, modelConfig: { ctx_size: 8192 } },
-      { modelSrc: QWEN3_8_27B_MULTIMODAL_UD_Q8_K_XL, modelConfig: { ctx_size: 8192 } },
-    ],
-    execution: "sequential",
-    policy: "interactive-v1",
+    models: candidates.map((modelSrc) => ({ modelSrc, modelConfig: { ctxSize: 8192 } })),
   });
 
   const gib = (n: number) => (n / 1024 ** 3).toFixed(2);
-  if (result.budget) {
-    console.log(`▸ Budget: ${gib(result.budget.availableAfterReserveBytes)} GiB free`);
+  for (const pool of result.pools) {
+    console.log(`▸ Pool ${pool.id}: ${gib(pool.usedBytes)} GiB needed`);
   }
 
-  for (const model of result.models) {
-    console.log(`▸ ${model.name}: ${model.verdict}`);
+  for (const [index, model] of result.models.entries()) {
+    console.log(`▸ ${candidates[index]!.name}: ${model.status}`);
   }
 
   console.log("▸ Combined verdict:", result.verdict);

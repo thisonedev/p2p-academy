@@ -122,13 +122,13 @@ const asrModelId = await loadModel({
   modelSrc: WHISPER_TINY,
   modelConfig: {
     vadModelSrc: VAD_SILERO_5_1_2,
-    audio_format: "f32le",
+    audioFormat: "f32le",
     strategy: "greedy",
-    n_threads: 4,
+    threads: 4,
     language: "en",
-    no_timestamps: true,
-    suppress_blank: true,
-    suppress_nst: true,
+    noTimestamps: true,
+    suppressBlank: true,
+    suppressNst: true,
     temperature: 0.0,
   },
 });
@@ -137,7 +137,7 @@ console.log("▸ Loading Llama 3.2 1B...");
 const llmModelId = await loadModel({
   modelSrc: LLAMA_3_2_1B_INST_Q4_0,
   modelConfig: {
-    ctx_size: 4096,
+    ctxSize: 4096,
   },
 });
 
