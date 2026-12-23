@@ -2,13 +2,12 @@
 // Entry point: pnpm generate-scorm --qvac
 
 import { existsSync } from 'node:fs';
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { createWriteStream } from 'node:fs';
-import archiver from 'archiver';
 import * as esbuild from 'esbuild';
+import { zipSync } from 'fflate';
 import { COURSES, CURRICULUM } from '@academy/courses';
 import { buildManifest, countLessons } from './lib/manifest.mjs';
 import { debracketPaths, patchAbsoluteJsPaths, rewriteHtmlFiles } from './lib/rewrite-static.mjs';
@@ -87,15 +86,14 @@ async function buildShim(stagingDir) {
 
 async function zipDirectory(stagingDir, outFile) {
   await mkdir(path.dirname(outFile), { recursive: true });
-  await new Promise((resolve, reject) => {
-    const output = createWriteStream(outFile);
-    const archive = archiver('zip', { zlib: { level: 9 } });
-    output.on('close', resolve);
-    archive.on('error', reject);
-    archive.pipe(output);
-    archive.directory(stagingDir, false);
-    archive.finalize();
-  });
+  const entries = {};
+  for (const entry of await readdir(stagingDir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    // Zip entry names use forward slashes on every platform.
+    entries[path.relative(stagingDir, file).split(path.sep).join('/')] = await readFile(file);
+  }
+  await writeFile(outFile, zipSync(entries, { level: 9 }));
 }
 
 async function main() {
