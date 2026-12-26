@@ -30,3 +30,8 @@ allow:
     approved-by: "@thisonedev"
     pr: "https://github.com/thisonedev/p2p-academy/pull/94"
     expires: "2027-12-07"
+  - package: "tetherto/qvac-actions/.github/workflows/public-reusable-security.yml"
+    reason: "The tetherto/qvac-actions repository publishes no license file, so dependency review reports none. It runs only in CI and is not part of any release."
+    approved-by: "@thisonedev"
+    pr: "https://github.com/thisonedev/p2p-academy/pull/100"
+    expires: "2027-12-26"
